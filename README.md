@@ -1,4 +1,4 @@
-# Simulasi Sistem Perpustakaan UNPAM (Java Swing Desktop + MySQL)
+# Simulasi Sistem Perpustakaan Digital UNPAM (Java Swing Desktop + MySQL)
 
 Aplikasi desktop simulasi pelayanan perpustakaan sesuai 4 fase pada flowchart (**tanpa sistem login / autentikasi**):
 
@@ -41,3 +41,89 @@ New-Item -ItemType Directory -Force out
 javac -encoding UTF-8 -d out (Get-ChildItem -Path src -Filter *.java -Recurse).FullName
 java -cp "out;lib/*" com.unpam.perpustakaan.Main
 ```
+
+## Library dan Teknologi yang Digunakan
+
+Aplikasi **Sistem Perpustakaan UNPAM** dikembangkan menggunakan bahasa pemrograman Java dengan antarmuka desktop berbasis Java Swing serta database MySQL. Proyek ini dibuat tanpa menggunakan framework tambahan seperti Spring Boot, Hibernate, atau JavaFX.
+
+### 1. Library Bawaan Java (JDK)
+
+Library berikut merupakan bagian dari Java Development Kit (JDK), sehingga tidak memerlukan instalasi dependency tambahan.
+
+| Library / Package | Fungsi |
+|---|---|
+| `javax.swing.*` | Membuat antarmuka desktop seperti JFrame, JPanel, JButton, JTable, JTextField, dan JOptionPane. |
+| `javax.swing.table.*` | Mengatur dan menampilkan data dalam tabel menggunakan JTable dan DefaultTableModel. |
+| `javax.swing.border.*` | Mengatur border atau garis tepi komponen GUI. |
+| `java.awt.*` | Mengatur tata letak, warna, font, dan tampilan antarmuka. |
+| `java.awt.event.*` | Menangani interaksi pengguna seperti klik tombol dan pemilihan menu. |
+| `java.awt.print.*` | Mendukung proses pencetakan dokumen atau bukti transaksi. |
+| `java.sql.*` | Mengakses database melalui JDBC dan menjalankan perintah SQL. |
+| `java.util.*` | Mengelola struktur data, konfigurasi, dan koleksi objek. |
+| `java.time.*` | Mengelola tanggal peminjaman, jatuh tempo, perpanjangan, dan pengembalian. |
+| `java.io.*` | Menangani input/output serta membaca file konfigurasi. |
+| `java.nio.*` | Mengelola lokasi dan pembacaan file. |
+| `java.math.*` | Mendukung perhitungan nominal denda dengan presisi desimal. |
+| `java.text.*` | Memformat angka dan nilai mata uang. |
+
+### 2. Library Eksternal
+
+#### MySQL Connector/J
+
+MySQL Connector/J adalah driver JDBC yang digunakan untuk menghubungkan aplikasi Java dengan database MySQL.
+
+- **Nama library:** MySQL Connector/J
+- **Contoh file:** `mysql-connector-j-8.4.0.jar`
+- **Fungsi:** Mendukung koneksi database dan menjalankan operasi CRUD (Create, Read, Update, Delete).
+- **Lokasi penyimpanan:** Folder `lib/`
+- **Website resmi:** https://dev.mysql.com/downloads/connector/j/
+
+Library ini harus tersedia saat menjalankan aplikasi. Versi file JAR dapat disesuaikan dengan versi yang digunakan pada komputer.
+
+### 3. Teknologi Pengembangan
+
+| Komponen | Teknologi |
+|---|---|
+| Bahasa pemrograman | Java |
+| Antarmuka desktop | Java Swing dan AWT |
+| Database | MySQL |
+| Koneksi database | JDBC |
+| Editor kode | Visual Studio Code |
+| Compiler | Java Compiler (`javac`) |
+| Runtime | Java Virtual Machine (JVM) |
+| Arsitektur proyek | Model, DAO, UI, Config, dan Util |
+
+### 4. Struktur Package
+
+Proyek menggunakan pemisahan package berdasarkan tanggung jawab masing-masing komponen:
+
+- **`model`** — Merepresentasikan data seperti buku, anggota, peminjaman, booking, dan riwayat transaksi.
+- **`dao`** — Menangani akses database MySQL dan operasi CRUD menggunakan JDBC.
+- **`ui`** — Menangani tampilan GUI dan interaksi pengguna.
+- **`config`** — Mengatur konfigurasi serta koneksi database.
+- **`util`** — Menyediakan fungsi pendukung, seperti tampilan nota dan pengaturan antarmuka.
+
+### 5. Kompilasi dan Menjalankan Program
+
+Program dapat dikompilasi dan dijalankan secara manual melalui terminal VS Code tanpa menggunakan Maven ataupun NetBeans.
+
+**Compile program (Windows PowerShell):**
+
+```powershell
+New-Item -ItemType Directory -Force out
+javac -encoding UTF-8 -d out (Get-ChildItem -Path src -Filter *.java -Recurse).FullName
+```
+
+**Jalankan program:**
+
+```powershell
+java -cp "out;lib/*" com.unpam.perpustakaan.Main
+```
+
+**Catatan:** Sebelum menjalankan aplikasi, pastikan MySQL Server aktif, database sudah diimpor, file MySQL Connector/J tersedia pada folder `lib/`, dan konfigurasi koneksi sudah sesuai.
+
+### 6. Dependency dan Framework
+
+Aplikasi ini tidak menggunakan Maven, Gradle, Spring Boot, Hibernate, maupun JavaFX.
+
+Seluruh kebutuhan utama disediakan oleh library standar Java (JDK), dengan satu dependency eksternal yaitu **MySQL Connector/J** untuk menghubungkan aplikasi ke MySQL.
