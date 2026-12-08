@@ -141,7 +141,7 @@ javac -encoding UTF-8 -d out (Get-ChildItem -Path src -Filter *.java -Recurse).F
 java -cp "out;lib/*" com.unpam.perpustakaan.Main
 ```
 
-**Catatan:** Sebelum menjalankan aplikasi, pastikan MySQL Server aktif, database sudah dibuat, file MySQL Connector/J tersedia pada folder `lib/`, dan konfigurasi koneksi sudah sesuai.
+**Catatan:** Sebelum menjalankan aplikasi, pastikan MySQL Server aktif, database sudah dibuat dan diimport (file database ada di folder `db/schema.sql`), file MySQL Connector/J tersedia pada folder `lib/`, dan konfigurasi koneksi sudah sesuai.
 
 ### 6. Dependency dan Framework
 
