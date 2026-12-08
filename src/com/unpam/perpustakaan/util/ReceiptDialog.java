@@ -13,7 +13,8 @@ public class ReceiptDialog extends JDialog {
 
     public ReceiptDialog(Window owner, String title, String content, Color accent) {
         super(owner, title, ModalityType.APPLICATION_MODAL);
-        setSize(520, 460);
+        Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        setSize(Math.min(520, screen.width), Math.min(460, screen.height));
         setLocationRelativeTo(owner);
         setLayout(new BorderLayout(10, 10));
 
@@ -34,7 +35,7 @@ public class ReceiptDialog extends JDialog {
         add(new JScrollPane(area), BorderLayout.CENTER);
 
         JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 8));
-        JButton btnPrint = UITheme.createButton("Cetak (Print)", accent, Color.BLACK);
+        JButton btnPrint = UITheme.createButton("Cetak", accent, Color.WHITE);
         btnPrint.addActionListener(e -> {
             try {
                 area.print();
@@ -43,7 +44,7 @@ public class ReceiptDialog extends JDialog {
                         "Info Cetak", JOptionPane.INFORMATION_MESSAGE);
             }
         });
-        JButton btnClose = UITheme.createButton("Tutup", new Color(90, 98, 110), Color.BLACK);
+        JButton btnClose = UITheme.createButton("Tutup", new Color(90, 98, 110), Color.WHITE);
         btnClose.addActionListener(e -> dispose());
         footer.add(btnPrint);
         footer.add(btnClose);

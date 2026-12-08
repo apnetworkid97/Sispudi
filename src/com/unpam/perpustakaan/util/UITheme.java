@@ -19,7 +19,7 @@ public final class UITheme {
     public static final Color FASE1_ACCENT = new Color(21, 101, 192);
 
     public static final Color FASE2_BG = new Color(255, 248, 225);
-    public static final Color FASE2_ACCENT = new Color(230, 81, 0);
+    public static final Color FASE2_ACCENT = new Color(184, 68, 0);
 
     public static final Color FASE3_BG = new Color(232, 245, 233);
     public static final Color FASE3_ACCENT = new Color(46, 125, 50);
@@ -71,7 +71,8 @@ public final class UITheme {
         btn.setFont(new Font("Segoe UI", Font.BOLD, 12));
         btn.setBackground(bg);
         btn.setForeground(fg);
-        btn.setFocusPainted(false);
+        btn.setContentAreaFilled(false);
+        btn.setOpaque(true);
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         btn.setBorder(new CompoundBorder(
                 new LineBorder(bg.darker(), 1, true),
@@ -94,17 +95,17 @@ public final class UITheme {
     }
 
     /**
-     * Membuat strip alur flowchart horizontal di bagian atas tiap fase.
+     * Membuat strip alur yang dapat dilipat ke beberapa baris.
      */
     public static JPanel createFlowStrip(Color bg, Color accent, String... steps) {
-        JPanel strip = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 6));
+        JPanel strip = ResponsiveLayout.wrapRow(FlowLayout.LEFT, 6, 6);
         strip.setBackground(bg);
         strip.setBorder(new CompoundBorder(
                 new LineBorder(accent, 1, true),
                 new EmptyBorder(4, 8, 4, 8)
         ));
         for (int i = 0; i < steps.length; i++) {
-            JLabel box = new JLabel(steps[i]);
+            JLabel box = new JLabel(i == 0 ? steps[i] : "→ " + steps[i]);
             box.setFont(new Font("Segoe UI", Font.BOLD, 11));
             box.setOpaque(true);
             box.setBackground(Color.WHITE);
@@ -114,12 +115,6 @@ public final class UITheme {
                     new EmptyBorder(4, 8, 4, 8)
             ));
             strip.add(box);
-            if (i < steps.length - 1) {
-                JLabel arrow = new JLabel("→");
-                arrow.setFont(new Font("Segoe UI", Font.BOLD, 14));
-                arrow.setForeground(accent);
-                strip.add(arrow);
-            }
         }
         return strip;
     }
@@ -130,8 +125,17 @@ public final class UITheme {
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setGridColor(new Color(230, 234, 240));
         table.getTableHeader().setFont(new Font("Segoe UI", Font.BOLD, 12));
-        table.getTableHeader().setBackground(headerBg);
-        table.getTableHeader().setForeground(Color.BLACK);
+        table.getTableHeader().setBackground(new Color(
+                (headerBg.getRed() + 4 * 255) / 5,
+                (headerBg.getGreen() + 4 * 255) / 5,
+                (headerBg.getBlue() + 4 * 255) / 5));
+        table.getTableHeader().setForeground(table.getForeground());
         table.getTableHeader().setReorderingAllowed(false);
+        FontMetrics metrics = table.getTableHeader().getFontMetrics(table.getTableHeader().getFont());
+        for (int i = 0; i < table.getColumnCount(); i++) {
+            var column = table.getColumnModel().getColumn(i);
+            int width = metrics.stringWidth(table.getColumnName(i)) + 20;
+            column.setPreferredWidth(Math.max(column.getPreferredWidth(), width));
+        }
     }
 }

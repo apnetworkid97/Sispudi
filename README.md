@@ -1,9 +1,9 @@
 # Simulasi Sistem Perpustakaan Digital UNPAM (Java Swing Desktop + MySQL)
 
-Aplikasi desktop simulasi pelayanan perpustakaan sesuai 4 fase pada flowchart (**tanpa sistem login / autentikasi**):
+Aplikasi desktop simulasi pelayanan perpustakaan mengikuti empat fase pada [Flowchart.jpeg](Flowchart.jpeg). Login katalog disimulasikan dengan memilih anggota terdaftar dan menekan **Login Katalog**.
 
 1. **Fase 1: Keanggotaan & Pencarian**
-   - Decision _Sudah Jadi Anggota?_ (`Belum`: Registrasi Anggota Baru & Verifikasi/Cetak Kartu | `Sudah`: Pilih anggota & masuk katalog tanpa login)
+   - Anggota baru mendaftar, diverifikasi, dan mendapat pratinjau kartu anggota. Setelah itu, pilih anggota dan login ke katalog.
    - Pencarian katalog **OPAC** & decision _Stok Buku Tersedia?_ (`Tidak`: Booking / Antrean Buku | `Ya`: Ambil buku & lanjut ke Fase 2)
 2. **Fase 2: Peminjaman Buku**
    - Info _Ambil Buku di Rak & Bawa ke Meja Sirkulasi_
@@ -15,8 +15,11 @@ Aplikasi desktop simulasi pelayanan perpustakaan sesuai 4 fase pada flowchart (*
    - Decision _Apakah Ada Perpanjangan Sewa?_ (`Ya`: Konfirmasi & Bayar Tempo Baru | `Tidak`: Perpanjangan tanpa biaya sewa)
 4. **Fase 4: Pengembalian & Denda**
    - _Scan Barcode Buku & Cek Kondisi Fisik_ (`BAIK`, `RUSAK_RINGAN`, `RUSAK_BERAT`, `HILANG`)
-   - Decision _Terlambat atau Buku Rusak?_ (`Ya`: Hitung & Bayar Denda Keterlambatan / Ganti Rugi | `Tidak`: Langsung update stok)
+   - Untuk keterlambatan atau kerusakan, sistem menghitung denda atau ganti rugi. Pengembalian dengan tagihan disimpan setelah petugas mengonfirmasi pembayaran simulasi.
    - _Update Status Buku Tersedia di Sistem_ (otomatis menaikkan antrean booking `SIAP_DIAMBIL`) & _Simpan Riwayat Transaksi_
+   - Buku hilang mengurangi stok total dan tidak menambah stok tersedia.
+
+Pada jendela lebar, panel tampil berdampingan. Pada jendela sempit, panel ditumpuk dan halaman dapat digulir. Tabel menyediakan gulir horizontal jika kolom melebihi lebar yang tersedia.
 
 ## Prasyarat & Menjalankan
 
@@ -48,7 +51,7 @@ Aplikasi **Sistem Perpustakaan UNPAM** dikembangkan menggunakan bahasa pemrogram
 
 ### 1. Library Bawaan Java (JDK)
 
-Library berikut merupakan bagian dari Java Development Kit (JDK), sehingga tidak memerlukan instalasi dependency tambahan.
+Library bawaan dari Java Development Kit (JDK), sehingga tidak memerlukan instalasi dependency tambahan.
 
 | Library / Package | Fungsi |
 |---|---|

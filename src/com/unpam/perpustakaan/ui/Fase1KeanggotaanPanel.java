@@ -8,6 +8,7 @@ import com.unpam.perpustakaan.model.BookingAntrean;
 import com.unpam.perpustakaan.model.Buku;
 import com.unpam.perpustakaan.util.ReceiptDialog;
 import com.unpam.perpustakaan.util.SimulationState;
+import com.unpam.perpustakaan.util.ResponsiveLayout;
 import com.unpam.perpustakaan.util.UITheme;
 
 import javax.swing.*;
@@ -24,7 +25,7 @@ import java.util.function.Consumer;
 /**
  * FASE 1: KEANGGOTAAN & PENCARIAN
  * Mulai -> Sudah Jadi Anggota? (Belum: Registrasi & Cetak Kartu | Sudah)
- * -> Masuk Sistem / Katalog (Simulasi Tanpa Login) -> Cari & Pilih Buku (OPAC)
+ * -> Login Katalog (Simulasi) -> Cari & Pilih Buku (OPAC)
  * -> Stok Buku Tersedia? (Tidak: Booking/Antrean -> Selesai | Ya -> Lanjut Fase 2)
  */
 public class Fase1KeanggotaanPanel extends JPanel {
@@ -38,6 +39,8 @@ public class Fase1KeanggotaanPanel extends JPanel {
     private final JRadioButton rbBelum = new JRadioButton("Belum Jadi Anggota (Registrasi Baru)");
     private final CardLayout memberCardLayout = new CardLayout();
     private final JPanel memberCardPanel = new JPanel(memberCardLayout);
+    private final CardLayout catalogLayout = new CardLayout();
+    private final JPanel catalogPanel = new JPanel(catalogLayout);
 
     private final JComboBox<Anggota> cbAnggota = new JComboBox<>();
     private final JLabel lblInfoAnggota = new JLabel(" ");
@@ -55,12 +58,12 @@ public class Fase1KeanggotaanPanel extends JPanel {
         @Override
         public boolean isCellEditable(int row, int col) { return false; }
     };
-    private final JTable tblBuku = new JTable(bukuTableModel);
+    private final JTable tblBuku = ResponsiveLayout.table(bukuTableModel);
     private List<Buku> currentBukuList = new ArrayList<>();
 
     private final JLabel lblSelectedBookInfo = new JLabel("Pilih buku di tabel OPAC untuk melihat status ketersediaan stok.");
-    private final JButton btnActionStockYes = UITheme.createButton("Ambil Buku di Rak → Lanjut Fase 2 (Peminjaman)", UITheme.FASE2_ACCENT, Color.GREEN);
-    private final JButton btnActionStockNo = UITheme.createButton("Booking / Antrean Buku (Stok Habis)", UITheme.FASE1_ACCENT, Color.RED);
+    private final JButton btnActionStockYes = UITheme.createButton("Ambil Buku → Fase 2", UITheme.FASE2_ACCENT, Color.WHITE);
+    private final JButton btnActionStockNo = UITheme.createButton("Booking / Antrean", UITheme.FASE1_ACCENT, Color.WHITE);
 
     public Fase1KeanggotaanPanel(SimulationState state, Consumer<String> navigateToPhase) {
         this.state = state;
@@ -74,28 +77,28 @@ public class Fase1KeanggotaanPanel extends JPanel {
                 UITheme.FASE1_ACCENT,
                 "Mulai",
                 "Sudah Jadi Anggota?",
-                "Registrasi & Verifikasi Kartu (jika Belum)",
-                "Masuk Katalog (Tanpa Login)",
+                "Belum: Daftar & Cetak Kartu",
+                "Login Katalog (Simulasi)",
                 "Cari & Pilih Buku (OPAC)",
-                "Stok Tersedia? (Ya → Fase 2 | Tidak → Booking)"
+                "Stok? Ya: Fase 2 / Tidak: Booking"
         ), BorderLayout.NORTH);
 
-        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, buildMemberPanel(), buildOpacPanel());
-        split.setResizeWeight(0.37);
-        split.setOpaque(false);
-        split.setBorder(null);
-        add(split, BorderLayout.CENTER);
+        JPanel lockedCatalog = UITheme.createCard("2. Katalog OPAC", UITheme.FASE1_ACCENT);
+        lockedCatalog.add(new JLabel("Masuk dengan anggota terdaftar untuk membuka katalog."), BorderLayout.NORTH);
+        catalogPanel.add(lockedCatalog, "LOCKED");
+        catalogPanel.add(buildOpacPanel(), "OPAC");
+        add(ResponsiveLayout.columns(buildMemberPanel(), catalogPanel), BorderLayout.CENTER);
 
         refreshData();
     }
 
     private JPanel buildMemberPanel() {
-        JPanel card = UITheme.createCard("1. Keanggotaan & Masuk Katalog (Tanpa Login)", UITheme.FASE1_ACCENT);
+        JPanel card = UITheme.createCard("1. Keanggotaan & Login Katalog", UITheme.FASE1_ACCENT);
 
         JPanel decisionPanel = new JPanel(new GridLayout(0, 1, 4, 4));
         decisionPanel.setBackground(UITheme.FASE1_BG);
         decisionPanel.setBorder(new EmptyBorder(8, 10, 8, 10));
-        JLabel q = new JLabel("Decision: Sudah Jadi Anggota?");
+        JLabel q = new JLabel("Sudah Jadi Anggota?");
         q.setFont(UITheme.FONT_SUBTITLE);
         q.setForeground(UITheme.FASE1_ACCENT);
 
@@ -124,12 +127,17 @@ public class Fase1KeanggotaanPanel extends JPanel {
         g.weightx = 1.0;
 
         g.gridx = 0; g.gridy = 0;
-        JLabel lblPilih = new JLabel("Pilih Anggota Terdaftar (Simulasi Masuk Katalog):");
+        JLabel lblPilih = new JLabel("Pilih anggota terdaftar untuk masuk:");
         lblPilih.setFont(UITheme.FONT_SUBTITLE);
         sudahPanel.add(lblPilih, g);
 
         g.gridy = 1;
         cbAnggota.setFont(UITheme.FONT_BODY);
+        Anggota contoh = new Anggota();
+        contoh.setKodeAnggota("ANG-0000-000");
+        contoh.setNama("Nama Anggota");
+        contoh.setProdiUnit("Prodi / Unit");
+        cbAnggota.setPrototypeDisplayValue(contoh);
         cbAnggota.addActionListener(e -> updateSelectedAnggotaInfo());
         sudahPanel.add(cbAnggota, g);
 
@@ -139,11 +147,11 @@ public class Fase1KeanggotaanPanel extends JPanel {
         sudahPanel.add(lblInfoAnggota, g);
 
         g.gridy = 3;
-        JPanel btnRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        JPanel btnRow = ResponsiveLayout.wrapRow(FlowLayout.LEFT, 6, 0);
         btnRow.setBackground(Color.WHITE);
-        JButton btnMasuk = UITheme.createButton("Masuk ke Katalog (Aktifkan Sesi)", UITheme.FASE1_ACCENT, Color.BLACK);
+        JButton btnMasuk = UITheme.createButton("Login Katalog", UITheme.FASE1_ACCENT, Color.WHITE);
         btnMasuk.addActionListener(e -> activateSelectedMember());
-        JButton btnKartu = UITheme.createButton("Cetak Kartu Anggota", new Color(69, 90, 100), Color.BLACK);
+        JButton btnKartu = UITheme.createButton("Cetak Kartu Anggota", new Color(69, 90, 100), Color.WHITE);
         btnKartu.addActionListener(e -> {
             Anggota a = (Anggota) cbAnggota.getSelectedItem();
             if (a != null) {
@@ -172,7 +180,7 @@ public class Fase1KeanggotaanPanel extends JPanel {
         addFormRow(belumPanel, b, 5, "Alamat", txtAlamat);
 
         b.gridx = 0; b.gridy = 6; b.gridwidth = 2;
-        JButton btnDaftar = UITheme.createButton("Registrasi, Verifikasi & Cetak Kartu Anggota", UITheme.SUCCESS, Color.BLACK);
+        JButton btnDaftar = UITheme.createButton("Daftar, Verifikasi & Cetak Kartu", UITheme.SUCCESS, Color.WHITE);
         btnDaftar.addActionListener(e -> registerNewMember());
         belumPanel.add(btnDaftar, b);
 
@@ -180,7 +188,7 @@ public class Fase1KeanggotaanPanel extends JPanel {
         belumPanel.add(Box.createVerticalGlue(), b);
 
         memberCardPanel.add(sudahPanel, "SUDAH");
-        memberCardPanel.add(new JScrollPane(belumPanel), "BELUM");
+        memberCardPanel.add(belumPanel, "BELUM");
         card.add(memberCardPanel, BorderLayout.CENTER);
         return card;
     }
@@ -197,7 +205,7 @@ public class Fase1KeanggotaanPanel extends JPanel {
     }
 
     private JPanel buildOpacPanel() {
-        JPanel card = UITheme.createCard("2. Cari & Pilih Buku di Katalog (OPAC) & Cek Stok", UITheme.FASE1_ACCENT);
+        JPanel card = UITheme.createCard("2. Cari Buku & Cek Stok", UITheme.FASE1_ACCENT);
 
         JPanel searchBar = new JPanel(new BorderLayout(8, 8));
         searchBar.setBackground(Color.WHITE);
@@ -205,11 +213,11 @@ public class Fase1KeanggotaanPanel extends JPanel {
         txtSearchBuku.setToolTipText("Cari judul, penulis, barcode, kategori, atau ISBN...");
         txtSearchBuku.addActionListener(e -> loadBooks(txtSearchBuku.getText()));
 
-        JPanel searchBtns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        JPanel searchBtns = ResponsiveLayout.wrapRow(FlowLayout.RIGHT, 6, 0);
         searchBtns.setBackground(Color.WHITE);
-        JButton btnCari = UITheme.createButton("Cari OPAC", UITheme.FASE1_ACCENT, Color.BLACK);
+        JButton btnCari = UITheme.createButton("Cari OPAC", UITheme.FASE1_ACCENT, Color.WHITE);
         btnCari.addActionListener(e -> loadBooks(txtSearchBuku.getText()));
-        JButton btnReset = UITheme.createButton("Semua Buku", new Color(110, 120, 130), Color.BLACK);
+        JButton btnReset = UITheme.createButton("Semua Buku", new Color(110, 120, 130), Color.WHITE);
         btnReset.addActionListener(e -> {
             txtSearchBuku.setText("");
             loadBooks("");
@@ -217,16 +225,16 @@ public class Fase1KeanggotaanPanel extends JPanel {
         searchBtns.add(btnCari);
         searchBtns.add(btnReset);
 
-        searchBar.add(new JLabel("Kata Kunci OPAC: "), BorderLayout.WEST);
+        searchBar.add(new JLabel("Kata kunci:"), BorderLayout.NORTH);
         searchBar.add(txtSearchBuku, BorderLayout.CENTER);
-        searchBar.add(searchBtns, BorderLayout.EAST);
+        searchBar.add(searchBtns, BorderLayout.SOUTH);
         card.add(searchBar, BorderLayout.NORTH);
 
         UITheme.styleTable(tblBuku, UITheme.FASE1_ACCENT);
-        tblBuku.getColumnModel().getColumn(0).setMaxWidth(45);
-        tblBuku.getColumnModel().getColumn(1).setPreferredWidth(80);
-        tblBuku.getColumnModel().getColumn(2).setPreferredWidth(230);
-        tblBuku.getColumnModel().getColumn(6).setPreferredWidth(80);
+        tblBuku.getColumnModel().getColumn(0).setMaxWidth(36);
+        tblBuku.getColumnModel().getColumn(1).setPreferredWidth(72);
+        tblBuku.getColumnModel().getColumn(2).setPreferredWidth(205);
+        tblBuku.getColumnModel().getColumn(6).setPreferredWidth(52);
 
         tblBuku.getColumnModel().getColumn(6).setCellRenderer(new DefaultTableCellRenderer() {
             @Override
@@ -264,7 +272,7 @@ public class Fase1KeanggotaanPanel extends JPanel {
         lblSelectedBookInfo.setFont(UITheme.FONT_BODY);
         stockDecision.add(lblSelectedBookInfo, BorderLayout.CENTER);
 
-        JPanel actionRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        JPanel actionRow = ResponsiveLayout.wrapRow(FlowLayout.RIGHT, 8, 0);
         actionRow.setOpaque(false);
         btnActionStockYes.setEnabled(false);
         btnActionStockNo.setEnabled(false);
@@ -282,7 +290,11 @@ public class Fase1KeanggotaanPanel extends JPanel {
 
     public final void refreshData() {
         loadMembers();
-        loadBooks(txtSearchBuku.getText());
+        boolean loggedIn = state.getActiveAnggota() != null;
+        catalogLayout.show(catalogPanel, loggedIn ? "OPAC" : "LOCKED");
+        if (loggedIn) {
+            loadBooks(txtSearchBuku.getText());
+        }
     }
 
     private void loadMembers() {
@@ -307,9 +319,6 @@ public class Fase1KeanggotaanPanel extends JPanel {
                         break;
                     }
                 }
-            }
-            if (state.getActiveAnggota() == null && cbAnggota.getItemCount() > 0) {
-                state.setActiveAnggota(cbAnggota.getItemAt(0));
             }
             updateSelectedAnggotaInfo();
         } catch (SQLException e) {
@@ -342,7 +351,7 @@ public class Fase1KeanggotaanPanel extends JPanel {
         state.setActiveAnggota(a);
         JOptionPane.showMessageDialog(this,
                 "Sesi katalog aktif untuk: " + a.getNama() + " (" + a.getKodeAnggota() + ").\nSilakan cari & pilih buku di Katalog OPAC.",
-                "Masuk Sistem / Katalog (Tanpa Login)", JOptionPane.INFORMATION_MESSAGE);
+                "Login Katalog", JOptionPane.INFORMATION_MESSAGE);
     }
 
     private void registerNewMember() {
@@ -365,13 +374,19 @@ public class Fase1KeanggotaanPanel extends JPanel {
 
         try {
             Anggota saved = anggotaDAO.insertAndVerify(a);
-            state.setActiveAnggota(saved);
+            state.setActiveAnggota(null);
             txtNim.setText(""); txtNama.setText(""); txtProdi.setText("");
             txtHp.setText(""); txtEmail.setText(""); txtAlamat.setText("");
 
             rbSudah.setSelected(true);
             memberCardLayout.show(memberCardPanel, "SUDAH");
             loadMembers();
+            for (int i = 0; i < cbAnggota.getItemCount(); i++) {
+                if (cbAnggota.getItemAt(i).getId() == saved.getId()) {
+                    cbAnggota.setSelectedIndex(i);
+                    break;
+                }
+            }
 
             showMemberCard(saved);
         } catch (SQLException ex) {
@@ -396,7 +411,7 @@ public class Fase1KeanggotaanPanel extends JPanel {
                 Status         : %s
                 Tanggal Daftar : %s
                 ================================================
-                Status: Terverifikasi & aktif masuk Katalog OPAC.
+                Gunakan Login Katalog untuk memulai sesi.
                 """,
                 a.getKodeAnggota(), a.getNimNik(), a.getNama(), a.getProdiUnit(),
                 a.getNoHp(), a.getEmail(), a.getAlamat(), a.getStatusVerifikasi(),
@@ -425,7 +440,7 @@ public class Fase1KeanggotaanPanel extends JPanel {
     private void onBookSelected() {
         int row = tblBuku.getSelectedRow();
         if (row < 0 || row >= currentBukuList.size()) {
-            lblSelectedBookInfo.setText("Pilih buku di tabel OPAC untuk cek decision: Stok Buku Tersedia?");
+            lblSelectedBookInfo.setText("Pilih buku untuk cek ketersediaan stok.");
             btnActionStockYes.setEnabled(false);
             btnActionStockNo.setEnabled(false);
             return;
@@ -483,16 +498,11 @@ public class Fase1KeanggotaanPanel extends JPanel {
     }
 
     private Anggota ensureActiveMember() {
-        if (state.getActiveAnggota() == null) {
-            Anggota sel = (Anggota) cbAnggota.getSelectedItem();
-            if (sel != null) {
-                state.setActiveAnggota(sel);
-            } else {
-                JOptionPane.showMessageDialog(this, "Silakan pilih atau daftarkan anggota terlebih dahulu.",
-                        "Anggota Belum Dipilih", JOptionPane.WARNING_MESSAGE);
-                return null;
-            }
+        Anggota active = state.getActiveAnggota();
+        if (active == null) {
+            JOptionPane.showMessageDialog(this, "Silakan login ke katalog terlebih dahulu.",
+                    "Belum Login", JOptionPane.WARNING_MESSAGE);
         }
-        return state.getActiveAnggota();
+        return active;
     }
 }

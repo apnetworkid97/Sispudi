@@ -4,6 +4,7 @@ import com.unpam.perpustakaan.dao.PeminjamanDAO;
 import com.unpam.perpustakaan.model.Peminjaman;
 import com.unpam.perpustakaan.util.ReceiptDialog;
 import com.unpam.perpustakaan.util.SimulationState;
+import com.unpam.perpustakaan.util.ResponsiveLayout;
 import com.unpam.perpustakaan.util.UITheme;
 
 import javax.swing.*;
@@ -21,6 +22,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
+import static com.unpam.perpustakaan.dao.PeminjamanDAO.MAX_PERPANJANGAN;
+
 /**
  * FASE 3: MASA PINJAM & PERPANJANGAN
  * Buku Dibawa & Dipinjam Anggota -> Sistem Memantau Tanggal Jatuh
@@ -28,8 +31,6 @@ import java.util.function.Consumer;
  * -> Apakah Ada Perpanjangan Sewa? (Tidak: Selesai | Ya: Konfirmasi & Bayar Tempo Baru) -> Fase 4
  */
 public class Fase3PerpanjanganPanel extends JPanel {
-    private static final int MAX_PERPANJANGAN = 2;
-
     private final SimulationState state;
     private final Consumer<String> navigateToPhase;
     private final PeminjamanDAO peminjamanDAO = new PeminjamanDAO();
@@ -39,10 +40,10 @@ public class Fase3PerpanjanganPanel extends JPanel {
         @Override
         public boolean isCellEditable(int row, int col) { return false; }
     };
-    private final JTable tblLoans = new JTable(loanModel);
+    private final JTable tblLoans = ResponsiveLayout.table(loanModel);
     private List<Peminjaman> activeLoans = new ArrayList<>();
 
-    private final JLabel lblSelectedLoan = new JLabel("Pilih transaksi peminjaman aktif pada tabel di sebelah kiri.");
+    private final JLabel lblSelectedLoan = new JLabel("Pilih pinjaman aktif pada tabel.");
     private final JRadioButton rbAjukanTidak = new JRadioButton("Tidak (Lanjutkan masa pinjam saat ini)");
     private final JRadioButton rbAjukanYa = new JRadioButton("Ya (Ajukan Perpanjangan Pinjam)", true);
 
@@ -53,8 +54,8 @@ public class Fase3PerpanjanganPanel extends JPanel {
     private final JTextField txtBiayaSewa = new JTextField("5000");
     private final JPanel pnlExtendForm = new JPanel(new GridBagLayout());
 
-    private final JButton btnProsesPerpanjangan = UITheme.createButton("Validasi & Update Tanggal Jatuh Tempo Baru", UITheme.FASE3_ACCENT, Color.BLACK);
-    private final JButton btnKeFase4 = UITheme.createButton("Kembalikan Buku Ini (Lanjut Fase 4 →)", UITheme.FASE4_ACCENT, Color.BLACK);
+    private final JButton btnProsesPerpanjangan = UITheme.createButton("Simpan Jatuh Tempo Baru", UITheme.FASE3_ACCENT, Color.WHITE);
+    private final JButton btnKeFase4 = UITheme.createButton("Kembalikan Buku → Fase 4", UITheme.FASE4_ACCENT, Color.WHITE);
 
     public Fase3PerpanjanganPanel(SimulationState state, Consumer<String> navigateToPhase) {
         this.state = state;
@@ -69,27 +70,23 @@ public class Fase3PerpanjanganPanel extends JPanel {
                 "Buku Dibawa & Dipinjam Anggota",
                 "Sistem Memantau Tanggal Jatuh",
                 "Ajukan Perpanjangan Pinjam?",
-                "Validasi & Update Jatuh Tempo Baru",
-                "Ada Perpanjangan Sewa?",
-                "Konfirmasi & Bayar Tempo Baru → Fase 4"
+                "Ya: Validasi Perpanjangan",
+                "Bayar jika Ada Biaya Sewa",
+                "Simpan Jatuh Tempo Baru"
         ), BorderLayout.NORTH);
 
-        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, buildMonitorPanel(), buildExtendPanel());
-        split.setResizeWeight(0.58);
-        split.setOpaque(false);
-        split.setBorder(null);
-        add(split, BorderLayout.CENTER);
+        add(ResponsiveLayout.columns(buildMonitorPanel(), buildExtendPanel()), BorderLayout.CENTER);
 
         refreshData();
     }
 
     private JPanel buildMonitorPanel() {
-        JPanel card = UITheme.createCard("1. Pemantauan Buku Dipinjam & Tanggal Jatuh Tempo", UITheme.FASE3_ACCENT);
+        JPanel card = UITheme.createCard("1. Pantau Jatuh Tempo", UITheme.FASE3_ACCENT);
 
         UITheme.styleTable(tblLoans, UITheme.FASE3_ACCENT);
         tblLoans.getColumnModel().getColumn(0).setPreferredWidth(120);
         tblLoans.getColumnModel().getColumn(2).setPreferredWidth(180);
-        tblLoans.getColumnModel().getColumn(5).setMaxWidth(85);
+        tblLoans.getColumnModel().getColumn(5).setPreferredWidth(100);
         tblLoans.getColumnModel().getColumn(6).setPreferredWidth(145);
 
         tblLoans.getColumnModel().getColumn(6).setCellRenderer(new DefaultTableCellRenderer() {
@@ -125,7 +122,7 @@ public class Fase3PerpanjanganPanel extends JPanel {
     }
 
     private JPanel buildExtendPanel() {
-        JPanel card = UITheme.createCard("2. Ajukan Perpanjangan & Konfirmasi Sewa Tempo Baru", UITheme.FASE3_ACCENT);
+        JPanel card = UITheme.createCard("2. Ajukan Perpanjangan", UITheme.FASE3_ACCENT);
 
         JPanel topInfo = new JPanel(new BorderLayout());
         topInfo.setBackground(UITheme.FASE3_BG);
@@ -201,7 +198,7 @@ public class Fase3PerpanjanganPanel extends JPanel {
 
         rbSewaTidak.addActionListener(e -> {
             txtBiayaSewa.setEnabled(false);
-            btnProsesPerpanjangan.setText("Validasi & Update Tanggal Jatuh Tempo Baru");
+            btnProsesPerpanjangan.setText("Simpan Jatuh Tempo Baru");
         });
         rbSewaYa.addActionListener(e -> {
             txtBiayaSewa.setEnabled(true);
@@ -218,7 +215,7 @@ public class Fase3PerpanjanganPanel extends JPanel {
         body.add(pnlExtendForm, BorderLayout.CENTER);
         card.add(body, BorderLayout.CENTER);
 
-        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        JPanel footer = ResponsiveLayout.wrapRow(FlowLayout.RIGHT, 5, 5);
         footer.setBackground(Color.WHITE);
         btnKeFase4.setEnabled(false);
         btnKeFase4.addActionListener(e -> {
@@ -294,7 +291,7 @@ public class Fase3PerpanjanganPanel extends JPanel {
     private void onLoanSelected() {
         Peminjaman p = getSelectedLoan();
         if (p == null) {
-            lblSelectedLoan.setText("Pilih transaksi peminjaman aktif pada tabel di sebelah kiri.");
+            lblSelectedLoan.setText("Pilih pinjaman aktif pada tabel.");
             lblJatuhTempoBaru.setText("-");
             btnProsesPerpanjangan.setEnabled(false);
             btnKeFase4.setEnabled(false);
@@ -379,7 +376,6 @@ public class Fase3PerpanjanganPanel extends JPanel {
         try {
             Peminjaman updated = peminjamanDAO.extendLoan(p.getId(), tempoBaru, biayaSewa);
             state.setSelectedPeminjaman(updated);
-            state.notifyListeners();
 
             String receipt = String.format("""
                     ================================================

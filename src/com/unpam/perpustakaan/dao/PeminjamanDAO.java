@@ -8,10 +8,13 @@ import java.sql.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
 public class PeminjamanDAO {
+    public static final int MAX_PINJAMAN_AKTIF = 3;
+    public static final int MAX_PERPANJANGAN = 2;
 
     public List<Peminjaman> findAll(String statusFilter) throws SQLException {
         boolean filter = statusFilter != null && !statusFilter.isBlank() && !"SEMUA".equalsIgnoreCase(statusFilter);
@@ -57,22 +60,23 @@ public class PeminjamanDAO {
     }
 
     public int countActiveLoansByAnggota(int anggotaId) throws SQLException {
-        String sql = "SELECT COUNT(*) FROM peminjaman WHERE anggota_id = ? AND status = 'DIPINJAM'";
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, anggotaId);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? rs.getInt(1) : 0;
-            }
+        try (Connection conn = DatabaseManager.getConnection()) {
+            return countActiveLoans(conn, anggotaId, null);
         }
     }
 
     public int countOverdueLoansByAnggota(int anggotaId, LocalDate simDate) throws SQLException {
-        String sql = "SELECT COUNT(*) FROM peminjaman WHERE anggota_id = ? AND status = 'DIPINJAM' AND tanggal_jatuh_tempo < ?";
-        try (Connection conn = DatabaseManager.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (Connection conn = DatabaseManager.getConnection()) {
+            return countActiveLoans(conn, anggotaId, simDate);
+        }
+    }
+
+    private int countActiveLoans(Connection conn, int anggotaId, LocalDate overdueAt) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM peminjaman WHERE anggota_id = ? AND status = 'DIPINJAM'";
+        if (overdueAt != null) sql += " AND tanggal_jatuh_tempo < ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, anggotaId);
-            ps.setDate(2, Date.valueOf(simDate));
+            if (overdueAt != null) ps.setDate(2, Date.valueOf(overdueAt));
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? rs.getInt(1) : 0;
             }
@@ -93,6 +97,7 @@ public class PeminjamanDAO {
         try (Connection conn = DatabaseManager.getConnection()) {
             conn.setAutoCommit(false);
             try {
+                validateBorrower(conn, anggotaId, tglPinjam);
                 try (PreparedStatement checkPs = conn.prepareStatement(checkStockSql)) {
                     checkPs.setInt(1, bukuId);
                     try (ResultSet rs = checkPs.executeQuery()) {
@@ -135,6 +140,27 @@ public class PeminjamanDAO {
         }
     }
 
+    private void validateBorrower(Connection conn, int anggotaId, LocalDate tglPinjam) throws SQLException {
+        String sql = "SELECT status_verifikasi, tunggakan FROM anggota WHERE id = ? FOR UPDATE";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, anggotaId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next() || !"TERVERIFIKASI".equals(rs.getString("status_verifikasi"))) {
+                    throw new SQLException("Anggota harus terverifikasi.");
+                }
+                if (rs.getBigDecimal("tunggakan").signum() > 0) {
+                    throw new SQLException("Anggota masih memiliki tunggakan.");
+                }
+            }
+        }
+        if (countActiveLoans(conn, anggotaId, tglPinjam) > 0) {
+            throw new SQLException("Anggota masih memiliki pinjaman yang lewat jatuh tempo.");
+        }
+        if (countActiveLoans(conn, anggotaId, null) >= MAX_PINJAMAN_AKTIF) {
+            throw new SQLException("Batas pinjaman aktif sudah tercapai.");
+        }
+    }
+
     /**
      * Fase 3: Validasi & Update Tanggal Jatuh Tempo Baru (+ Konfirmasi & Bayar Tempo Baru jika ada sewa).
      */
@@ -144,21 +170,28 @@ public class PeminjamanDAO {
                 SET tanggal_jatuh_tempo = ?,
                     jumlah_perpanjangan = jumlah_perpanjangan + 1,
                     biaya_sewa_perpanjangan = biaya_sewa_perpanjangan + ?
-                WHERE id = ? AND status = 'DIPINJAM'
+                WHERE id = ? AND status = 'DIPINJAM' AND jumlah_perpanjangan = ?
                 """;
         BigDecimal fee = biayaSewa != null ? biayaSewa : BigDecimal.ZERO;
         try (Connection conn = DatabaseManager.getConnection()) {
             conn.setAutoCommit(false);
             try {
                 Peminjaman current = findById(peminjamanId);
-                if (current == null) {
-                    throw new SQLException("Data peminjaman tidak ditemukan.");
+                if (current == null || !"DIPINJAM".equals(current.getStatus())) {
+                    throw new SQLException("Transaksi peminjaman aktif tidak ditemukan.");
+                }
+                if (current.getJumlahPerpanjangan() >= MAX_PERPANJANGAN
+                        || !jatuhTempoBaru.isAfter(current.getTanggalJatuhTempo())) {
+                    throw new SQLException("Batas perpanjangan tercapai atau jatuh tempo baru sudah berubah.");
                 }
                 try (PreparedStatement ps = conn.prepareStatement(updateSql)) {
                     ps.setDate(1, Date.valueOf(jatuhTempoBaru));
                     ps.setBigDecimal(2, fee);
                     ps.setInt(3, peminjamanId);
-                    ps.executeUpdate();
+                    ps.setInt(4, current.getJumlahPerpanjangan());
+                    if (ps.executeUpdate() != 1) {
+                        throw new SQLException("Data pinjaman berubah. Muat ulang sebelum memperpanjang.");
+                    }
                 }
                 String aktivitas = fee.compareTo(BigDecimal.ZERO) > 0
                         ? "Perpanjangan Pinjam & Bayar Sewa Tempo Baru"
@@ -201,7 +234,7 @@ public class PeminjamanDAO {
                     status_denda = ?,
                     status = 'DIKEMBALIKAN',
                     catatan = ?
-                WHERE id = ? AND status = 'DIPINJAM'
+                WHERE id = ? AND status = 'DIPINJAM' AND tanggal_jatuh_tempo = ?
                 """;
         String restoreStockSql = "UPDATE buku SET stok_tersedia = LEAST(stok_total, stok_tersedia + 1) WHERE id = ?";
         String reduceTotalIfLostSql = "UPDATE buku SET stok_total = GREATEST(0, stok_total - 1) WHERE id = ?";
@@ -216,6 +249,12 @@ public class PeminjamanDAO {
                 if (current == null || !"DIPINJAM".equals(current.getStatus())) {
                     throw new SQLException("Transaksi peminjaman aktif tidak ditemukan.");
                 }
+                if (tglKembali.isBefore(current.getTanggalPinjam())) {
+                    throw new SQLException("Tanggal kembali mendahului tanggal pinjam.");
+                }
+                if (hariTerlambat != Math.max(0, ChronoUnit.DAYS.between(current.getTanggalJatuhTempo(), tglKembali))) {
+                    throw new SQLException("Jatuh tempo berubah. Muat ulang untuk menghitung denda.");
+                }
 
                 try (PreparedStatement ps = conn.prepareStatement(updateLoanSql)) {
                     ps.setDate(1, Date.valueOf(tglKembali));
@@ -227,7 +266,10 @@ public class PeminjamanDAO {
                     ps.setString(7, statusDenda);
                     ps.setString(8, catatan != null ? catatan : "");
                     ps.setInt(9, peminjamanId);
-                    ps.executeUpdate();
+                    ps.setDate(10, Date.valueOf(current.getTanggalJatuhTempo()));
+                    if (ps.executeUpdate() != 1) {
+                        throw new SQLException("Data pinjaman berubah. Muat ulang sebelum mengembalikan buku.");
+                    }
                 }
 
                 if ("HILANG".equalsIgnoreCase(kondisi)) {

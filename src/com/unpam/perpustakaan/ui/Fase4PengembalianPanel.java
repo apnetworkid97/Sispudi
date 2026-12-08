@@ -4,6 +4,7 @@ import com.unpam.perpustakaan.dao.PeminjamanDAO;
 import com.unpam.perpustakaan.model.Peminjaman;
 import com.unpam.perpustakaan.util.ReceiptDialog;
 import com.unpam.perpustakaan.util.SimulationState;
+import com.unpam.perpustakaan.util.ResponsiveLayout;
 import com.unpam.perpustakaan.util.UITheme;
 
 import javax.swing.*;
@@ -15,6 +16,7 @@ import java.awt.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
@@ -39,7 +41,7 @@ public class Fase4PengembalianPanel extends JPanel {
         @Override
         public boolean isCellEditable(int row, int col) { return false; }
     };
-    private final JTable tblActive = new JTable(activeModel);
+    private final JTable tblActive = ResponsiveLayout.table(activeModel);
     private List<Peminjaman> activeLoans = new ArrayList<>();
 
     private final JLabel lblLoanDetail = new JLabel("Pilih pinjaman atau scan barcode buku untuk memproses pengembalian.");
@@ -51,12 +53,9 @@ public class Fase4PengembalianPanel extends JPanel {
     private final JLabel lblDendaTelat = new JLabel("Rp0");
     private final JLabel lblDendaRusak = new JLabel("Rp0");
     private final JLabel lblTotalDenda = new JLabel("Rp0");
-    private final JRadioButton rbBayarLunas = new JRadioButton("Bayar Denda / Ganti Rugi Lunas Sekarang", true);
-    private final JRadioButton rbCatatTunggakan = new JRadioButton("Catat sebagai Tunggakan Anggota (Uji Penolakan Fase 2)");
-    private final JPanel pnlPembayaranDenda = new JPanel(new GridLayout(0, 1, 2, 2));
     private final JTextField txtCatatan = new JTextField();
     private final JButton btnProsesKembali = UITheme.createButton(
-            "Update Status Buku Tersedia & Simpan Riwayat Transaksi (Selesai)", UITheme.FASE4_ACCENT, Color.BLACK);
+            "Simpan Pengembalian", UITheme.FASE4_ACCENT, Color.WHITE);
 
     private Peminjaman selectedLoan;
     private int calcHariTelat = 0;
@@ -80,23 +79,19 @@ public class Fase4PengembalianPanel extends JPanel {
                 "Simpan Riwayat Transaksi → Selesai"
         ), BorderLayout.NORTH);
 
-        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, buildScanReturnPanel(), buildCheckAndFinePanel());
-        split.setResizeWeight(0.5);
-        split.setOpaque(false);
-        split.setBorder(null);
-        add(split, BorderLayout.CENTER);
+        add(ResponsiveLayout.columns(buildScanReturnPanel(), buildCheckAndFinePanel()), BorderLayout.CENTER);
 
         refreshData();
     }
 
     private JPanel buildScanReturnPanel() {
-        JPanel card = UITheme.createCard("1. Anggota Mengembalikan Buku & Scan Barcode", UITheme.FASE4_ACCENT);
+        JPanel card = UITheme.createCard("1. Scan Buku yang Dikembalikan", UITheme.FASE4_ACCENT);
 
         JPanel scanBar = new JPanel(new BorderLayout(8, 8));
         scanBar.setBackground(Color.WHITE);
         txtScanBarcode.setFont(UITheme.FONT_MONO);
         txtScanBarcode.addActionListener(e -> scanByBarcode());
-        JButton btnScan = UITheme.createButton("Scan Barcode", UITheme.FASE4_ACCENT, Color.BLACK);
+        JButton btnScan = UITheme.createButton("Scan Barcode", UITheme.FASE4_ACCENT, Color.WHITE);
         btnScan.addActionListener(e -> scanByBarcode());
 
         scanBar.add(new JLabel("Barcode Buku: "), BorderLayout.WEST);
@@ -122,7 +117,7 @@ public class Fase4PengembalianPanel extends JPanel {
     }
 
     private JPanel buildCheckAndFinePanel() {
-        JPanel card = UITheme.createCard("2. Cek Kondisi Fisik, Evaluasi Denda & Update Status Buku", UITheme.FASE4_ACCENT);
+        JPanel card = UITheme.createCard("2. Cek Kondisi & Denda", UITheme.FASE4_ACCENT);
 
         JPanel infoBox = new JPanel(new BorderLayout());
         infoBox.setBackground(UITheme.FASE4_BG);
@@ -180,34 +175,17 @@ public class Fase4PengembalianPanel extends JPanel {
         lblTotalDenda.setForeground(UITheme.DANGER);
         form.add(lblTotalDenda, g);
 
-        ButtonGroup bgPay = new ButtonGroup();
-        bgPay.add(rbBayarLunas);
-        bgPay.add(rbCatatTunggakan);
-        rbBayarLunas.setOpaque(false);
-        rbCatatTunggakan.setOpaque(false);
-        pnlPembayaranDenda.setBackground(UITheme.WARNING_BG);
-        pnlPembayaranDenda.setBorder(new CompoundBorder(
-                new LineBorder(UITheme.FASE2_ACCENT, 1, true),
-                new EmptyBorder(6, 8, 6, 8)
-        ));
-        pnlPembayaranDenda.add(new JLabel("Hitung & Bayar Denda Keterlambatan / Ganti Rugi:"));
-        pnlPembayaranDenda.add(rbBayarLunas);
-        pnlPembayaranDenda.add(rbCatatTunggakan);
-
-        g.gridy = 6; g.gridx = 0; g.gridwidth = 2;
-        form.add(pnlPembayaranDenda, g);
-
-        g.gridwidth = 1; g.gridy = 7; g.gridx = 0;
+        g.gridwidth = 1; g.gridy = 6; g.gridx = 0;
         form.add(new JLabel("Catatan Pengembalian:"), g);
         g.gridx = 1;
         form.add(txtCatatan, g);
 
-        g.gridy = 8; g.gridx = 0; g.gridwidth = 2;
+        g.gridy = 7; g.gridx = 0; g.gridwidth = 2;
         btnProsesKembali.setEnabled(false);
         btnProsesKembali.addActionListener(e -> processReturn());
         form.add(btnProsesKembali, g);
 
-        g.gridy = 9; g.weighty = 1.0;
+        g.gridy = 8; g.weighty = 1.0;
         form.add(Box.createVerticalGlue(), g);
 
         card.add(form, BorderLayout.CENTER);
@@ -240,9 +218,6 @@ public class Fase4PengembalianPanel extends JPanel {
                 if (!matched) {
                     clearSelection();
                 }
-            } else if (!activeLoans.isEmpty()) {
-                tblActive.setRowSelectionInterval(0, 0);
-                selectLoan(activeLoans.get(0));
             } else {
                 clearSelection();
             }
@@ -256,7 +231,11 @@ public class Fase4PengembalianPanel extends JPanel {
         selectedLoan = null;
         lblLoanDetail.setText("Tidak ada transaksi peminjaman aktif yang dipilih.");
         btnProsesKembali.setEnabled(false);
-        pnlPembayaranDenda.setVisible(false);
+        btnProsesKembali.setText("Simpan Pengembalian");
+        lblHariTelat.setText("0 hari");
+        lblDendaTelat.setText("Rp0");
+        lblDendaRusak.setText("Rp0");
+        lblTotalDenda.setText("Rp0");
         lblDecisionBadge.setText("Menunggu scan barcode buku...");
         lblDecisionBadge.setBackground(new Color(240, 242, 245));
         lblDecisionBadge.setForeground(UITheme.TEXT_DARK);
@@ -265,19 +244,38 @@ public class Fase4PengembalianPanel extends JPanel {
     private void scanByBarcode() {
         String code = txtScanBarcode.getText().trim();
         if (code.isEmpty()) return;
+        int match = -1;
         for (int i = 0; i < activeLoans.size(); i++) {
-            if (activeLoans.get(i).getBarcodeBuku().equalsIgnoreCase(code)
-                    || activeLoans.get(i).getKodeTransaksi().equalsIgnoreCase(code)) {
-                tblActive.setRowSelectionInterval(i, i);
-                selectLoan(activeLoans.get(i));
-                return;
+            Peminjaman loan = activeLoans.get(i);
+            if (loan.getKodeTransaksi().equalsIgnoreCase(code)) {
+                match = i;
+                break;
+            }
+            if (loan.getBarcodeBuku().equalsIgnoreCase(code)) {
+                if (match >= 0) {
+                    tblActive.clearSelection();
+                    clearSelection();
+                    JOptionPane.showMessageDialog(this,
+                            "Barcode dipakai oleh beberapa pinjaman aktif. Pilih transaksi yang sesuai pada tabel.",
+                            "Pilih Transaksi", JOptionPane.WARNING_MESSAGE);
+                    return;
+                }
+                match = i;
             }
         }
+        if (match >= 0) {
+            tblActive.setRowSelectionInterval(match, match);
+            selectLoan(activeLoans.get(match));
+            return;
+        }
+        tblActive.clearSelection();
+        clearSelection();
         JOptionPane.showMessageDialog(this, "Tidak ditemukan peminjaman aktif untuk barcode/kode: " + code,
                 "Scan Barcode", JOptionPane.WARNING_MESSAGE);
     }
 
     private void selectLoan(Peminjaman p) {
+        boolean differentLoan = selectedLoan == null || selectedLoan.getId() != p.getId();
         this.selectedLoan = p;
         txtScanBarcode.setText(p.getBarcodeBuku());
         lblLoanDetail.setText(String.format(
@@ -288,12 +286,12 @@ public class Fase4PengembalianPanel extends JPanel {
                 UITheme.formatDate(p.getTanggalJatuhTempo()),
                 UITheme.rupiah(p.getHargaGantiBuku())
         ));
-        cbKondisi.setSelectedIndex(0);
+        if (differentLoan) cbKondisi.setSelectedIndex(0);
         btnProsesKembali.setEnabled(true);
         recalculateFines();
     }
 
-    private void recalculateFines() {
+    void recalculateFines() {
         if (selectedLoan == null) return;
         long diff = ChronoUnit.DAYS.between(selectedLoan.getTanggalJatuhTempo(), state.getSimDate());
         calcHariTelat = (int) Math.max(0, diff);
@@ -319,50 +317,63 @@ public class Fase4PengembalianPanel extends JPanel {
 
         boolean adaMasalah = calcHariTelat > 0 || !"BAIK".equals(kondisi);
         if (adaMasalah) {
-            lblDecisionBadge.setText("Decision: Terlambat atau Buku Rusak? → YA (Hitung & Bayar Denda / Ganti Rugi)");
+            lblDecisionBadge.setText("Ya — hitung denda / ganti rugi");
             lblDecisionBadge.setBackground(UITheme.DANGER_BG);
             lblDecisionBadge.setForeground(UITheme.DANGER);
-            pnlPembayaranDenda.setVisible(true);
         } else {
-            lblDecisionBadge.setText("Decision: Terlambat atau Buku Rusak? → TIDAK (Langsung Update Buku Tersedia)");
+            lblDecisionBadge.setText("Tidak — buku dapat langsung dikembalikan");
             lblDecisionBadge.setBackground(UITheme.SUCCESS_BG);
             lblDecisionBadge.setForeground(UITheme.SUCCESS);
-            pnlPembayaranDenda.setVisible(false);
         }
+        btnProsesKembali.setText(total.signum() > 0 ? "Bayar & Simpan Pengembalian" : "Simpan Pengembalian");
     }
 
     private void processReturn() {
         if (selectedLoan == null) return;
+        Peminjaman doneRef = selectedLoan;
+        String scannedCode = txtScanBarcode.getText().trim();
+        if (!doneRef.getBarcodeBuku().equalsIgnoreCase(scannedCode)
+                && !doneRef.getKodeTransaksi().equalsIgnoreCase(scannedCode)) {
+            scanByBarcode();
+            return;
+        }
+        LocalDate returnDate = state.getSimDate();
+        if (returnDate.isBefore(doneRef.getTanggalPinjam())) {
+            JOptionPane.showMessageDialog(this, "Tanggal kembali harus sama atau setelah tanggal pinjam.",
+                    "Tanggal Tidak Valid", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
         String kondisi = (String) cbKondisi.getSelectedItem();
-        BigDecimal totalDenda = calcDendaTelat.add(calcDendaRusak);
+        int hariTelat = calcHariTelat;
+        BigDecimal dendaTelat = calcDendaTelat;
+        BigDecimal dendaRusak = calcDendaRusak;
+        BigDecimal totalDenda = dendaTelat.add(dendaRusak);
         boolean hasFine = totalDenda.compareTo(BigDecimal.ZERO) > 0;
-        boolean bayarLunas = !hasFine || rbBayarLunas.isSelected();
 
         if (hasFine) {
-            String msg = bayarLunas
-                    ? "Konfirmasi pembayaran denda / ganti rugi sebesar " + UITheme.rupiah(totalDenda) + " (LUNAS)?"
-                    : "Denda sebesar " + UITheme.rupiah(totalDenda) + " akan dicatat sebagai TUNGGAKAN anggota.\nLanjutkan pengembalian?";
+            String msg = "Konfirmasi pembayaran denda / ganti rugi sebesar " + UITheme.rupiah(totalDenda) + " (LUNAS)?";
             int ok = JOptionPane.showConfirmDialog(this, msg, "Hitung & Bayar Denda / Ganti Rugi", JOptionPane.YES_NO_OPTION);
             if (ok != JOptionPane.YES_OPTION) return;
         }
 
         try {
-            Peminjaman doneRef = selectedLoan;
             String readyBookingCode = peminjamanDAO.returnLoan(
-                    selectedLoan.getId(),
-                    state.getSimDate(),
+                    doneRef.getId(),
+                    returnDate,
                     kondisi,
-                    calcHariTelat,
-                    calcDendaTelat,
-                    calcDendaRusak,
-                    bayarLunas,
+                    hariTelat,
+                    dendaTelat,
+                    dendaRusak,
+                    true,
                     txtCatatan.getText().trim()
             );
             txtCatatan.setText("");
+            txtScanBarcode.setText("");
+            clearSelection();
             state.setSelectedPeminjaman(null);
-            state.notifyListeners();
+            refreshData();
 
-            String statusDendaText = !hasFine ? "TIDAK ADA DENDA" : (bayarLunas ? "LUNAS" : "BELUM BAYAR (MASUK TUNGGAKAN)");
+            String statusDendaText = hasFine ? "LUNAS" : "TIDAK ADA DENDA";
             String bookingNotice = readyBookingCode != null
                     ? "\n[INFO ANTREAN] Booking " + readyBookingCode + " kini berstatus SIAP_DIAMBIL!"
                     : "";
@@ -387,10 +398,10 @@ public class Fase4PengembalianPanel extends JPanel {
                     """,
                     doneRef.getKodeTransaksi(), doneRef.getNamaAnggota(), doneRef.getKodeAnggota(),
                     doneRef.getJudulBuku(), doneRef.getBarcodeBuku(),
-                    UITheme.formatDate(state.getSimDate()),
-                    kondisi, calcHariTelat,
-                    UITheme.rupiah(calcDendaTelat),
-                    UITheme.rupiah(calcDendaRusak),
+                    UITheme.formatDate(returnDate),
+                    kondisi, hariTelat,
+                    UITheme.rupiah(dendaTelat),
+                    UITheme.rupiah(dendaRusak),
                     UITheme.rupiah(totalDenda),
                     statusDendaText,
                     "HILANG".equals(kondisi) ? "STOK DIKURANGI (HILANG)" : "TERSEDIA DI SISTEM",

@@ -3,6 +3,7 @@ package com.unpam.perpustakaan.ui;
 import com.unpam.perpustakaan.dao.*;
 import com.unpam.perpustakaan.model.*;
 import com.unpam.perpustakaan.util.SimulationState;
+import com.unpam.perpustakaan.util.ResponsiveLayout;
 import com.unpam.perpustakaan.util.UITheme;
 
 import javax.swing.*;
@@ -42,7 +43,7 @@ public class RiwayatMasterPanel extends JPanel {
         @Override public boolean isCellEditable(int r, int c) { return false; }
     };
 
-    private final JTable tblBooking = new JTable(bookingModel);
+    private final JTable tblBooking = ResponsiveLayout.table(bookingModel);
 
     public RiwayatMasterPanel(SimulationState state) {
         this.state = state;
@@ -50,7 +51,7 @@ public class RiwayatMasterPanel extends JPanel {
         setBackground(new Color(244, 246, 250));
         setBorder(new EmptyBorder(12, 12, 12, 12));
 
-        JTabbedPane tabs = new JTabbedPane();
+        JTabbedPane tabs = new JTabbedPane(JTabbedPane.TOP, JTabbedPane.WRAP_TAB_LAYOUT);
         tabs.setFont(UITheme.FONT_SUBTITLE);
         tabs.addTab("Riwayat Transaksi (Audit)", buildRiwayatTab());
         tabs.addTab("Antrean Booking (Fase 1)", buildBookingTab());
@@ -65,16 +66,16 @@ public class RiwayatMasterPanel extends JPanel {
         JPanel p = new JPanel(new BorderLayout(8, 8));
         p.setBorder(new EmptyBorder(8, 8, 8, 8));
 
-        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
+        JPanel top = ResponsiveLayout.wrapRow(FlowLayout.LEFT, 8, 4);
         top.add(new JLabel("Filter Fase:"));
         cbFilterFase.addActionListener(e -> loadRiwayat());
         top.add(cbFilterFase);
-        JButton btnRefresh = UITheme.createButton("Refresh", UITheme.HEADER_BG, Color.BLACK);
+        JButton btnRefresh = UITheme.createButton("Refresh", UITheme.HEADER_BG, Color.WHITE);
         btnRefresh.addActionListener(e -> refreshData());
         top.add(btnRefresh);
         p.add(top, BorderLayout.NORTH);
 
-        JTable tbl = new JTable(riwayatModel);
+        JTable tbl = ResponsiveLayout.table(riwayatModel);
         UITheme.styleTable(tbl, UITheme.HEADER_BG);
         p.add(new JScrollPane(tbl), BorderLayout.CENTER);
         return p;
@@ -88,7 +89,7 @@ public class RiwayatMasterPanel extends JPanel {
         tblBooking.getColumnModel().getColumn(0).setMaxWidth(45);
         p.add(new JScrollPane(tblBooking), BorderLayout.CENTER);
 
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
+        JPanel actions = ResponsiveLayout.wrapRow(FlowLayout.RIGHT, 8, 4);
         JButton btnDone = UITheme.createButton("Tandai SELESAI", UITheme.SUCCESS, Color.WHITE);
         btnDone.addActionListener(e -> updateBookingStatus("SELESAI"));
         JButton btnCancel = UITheme.createButton("Batalkan Antrean", UITheme.DANGER, Color.WHITE);
@@ -102,18 +103,15 @@ public class RiwayatMasterPanel extends JPanel {
     private JPanel buildLoansTab() {
         JPanel p = new JPanel(new BorderLayout(8, 8));
         p.setBorder(new EmptyBorder(8, 8, 8, 8));
-        JTable tbl = new JTable(allLoansModel);
+        JTable tbl = ResponsiveLayout.table(allLoansModel);
         UITheme.styleTable(tbl, UITheme.FASE2_ACCENT);
         p.add(new JScrollPane(tbl), BorderLayout.CENTER);
         return p;
     }
 
     private JPanel buildMasterTab() {
-        JPanel p = new JPanel(new GridLayout(1, 2, 12, 12));
-        p.setBorder(new EmptyBorder(8, 8, 8, 8));
-
         JPanel left = UITheme.createCard("Daftar Anggota & Tunggakan", UITheme.HEADER_BG);
-        JTable tblA = new JTable(anggotaModel);
+        JTable tblA = ResponsiveLayout.table(anggotaModel);
         UITheme.styleTable(tblA, UITheme.HEADER_BG);
         left.add(new JScrollPane(tblA), BorderLayout.CENTER);
 
@@ -176,9 +174,9 @@ public class RiwayatMasterPanel extends JPanel {
         form.add(Box.createVerticalGlue(), g);
 
         right.add(form, BorderLayout.CENTER);
-        p.add(left);
-        p.add(right);
-        return p;
+        JPanel panel = ResponsiveLayout.columns(left, right);
+        panel.setBorder(new EmptyBorder(8, 8, 8, 8));
+        return panel;
     }
 
     private void addField(JPanel panel, GridBagConstraints g, int row, String label, JTextField field) {

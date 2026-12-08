@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Menyimpan konteks simulasi lintas fase (tanpa sistem login):
+ * Menyimpan konteks simulasi lintas fase:
  * - Tanggal simulasi ("hari ini") untuk menguji jatuh tempo, perpanjangan, & denda
  * - Anggota aktif yang masuk ke katalog/meja sirkulasi
  * - Buku terpilih dari OPAC (Fase 1 -> Fase 2)

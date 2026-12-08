@@ -8,12 +8,15 @@ import com.unpam.perpustakaan.model.Buku;
 import com.unpam.perpustakaan.model.Peminjaman;
 import com.unpam.perpustakaan.util.ReceiptDialog;
 import com.unpam.perpustakaan.util.SimulationState;
+import com.unpam.perpustakaan.util.ResponsiveLayout;
 import com.unpam.perpustakaan.util.UITheme;
 
 import javax.swing.*;
 import javax.swing.border.CompoundBorder;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import java.awt.*;
 import java.math.BigDecimal;
 import java.sql.SQLException;
@@ -21,6 +24,8 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+
+import static com.unpam.perpustakaan.dao.PeminjamanDAO.MAX_PINJAMAN_AKTIF;
 
 /**
  * FASE 2: PEMINJAMAN BUKU
@@ -30,8 +35,6 @@ import java.util.function.Consumer;
  *    - Ya: Input Transaksi Peminjaman & Tentukan Tanggal Jatuh Tempo -> Cetak Bukti Peminjaman -> Selesai / Fase 3
  */
 public class Fase2PeminjamanPanel extends JPanel {
-    private static final int MAX_PINJAMAN_AKTIF = 3;
-
     private final SimulationState state;
     private final Consumer<String> navigateToPhase;
     private final AnggotaDAO anggotaDAO = new AnggotaDAO();
@@ -45,15 +48,15 @@ public class Fase2PeminjamanPanel extends JPanel {
     private final JComboBox<Buku> cbQuickBuku = new JComboBox<>();
 
     private final JPanel pnlDecision = new JPanel(new CardLayout());
-    private final JLabel lblSyaratDetail = new JLabel("Klik 'Scan & Cek Syarat Pinjam' untuk memeriksa kelayakan peminjaman.");
+    private final JLabel lblSyaratDetail = new JLabel("Scan kartu dan barcode untuk cek syarat pinjam.");
     private final JTextArea txtTolakReason = new JTextArea();
-    private final JButton btnBayarTunggakan = UITheme.createButton("Selesaikan / Bayar Tunggakan & Cek Ulang", UITheme.DANGER, Color.BLACK);
+    private final JButton btnBayarTunggakan = UITheme.createButton("Bayar Tunggakan & Cek Ulang", UITheme.DANGER, Color.WHITE);
 
     private final JComboBox<Integer> cbDurasiHari = new JComboBox<>(new Integer[]{3, 7, 14});
     private final JLabel lblTglPinjam = new JLabel("-");
     private final JLabel lblTglJatuhTempo = new JLabel("-");
     private final JTextField txtCatatan = new JTextField();
-    private final JButton btnSimpanPinjam = UITheme.createButton("Input Transaksi & Cetak Bukti Peminjaman", UITheme.SUCCESS, Color.BLACK);
+    private final JButton btnSimpanPinjam = UITheme.createButton("Simpan & Buka Bukti Peminjaman", UITheme.SUCCESS, Color.WHITE);
 
     private Anggota verifiedAnggota;
     private Buku verifiedBuku;
@@ -76,14 +79,17 @@ public class Fase2PeminjamanPanel extends JPanel {
                 "Cetak Bukti Peminjaman → Fase 3"
         ), BorderLayout.NORTH);
 
-        JPanel center = new JPanel(new GridLayout(1, 2, 12, 12));
-        center.setOpaque(false);
-        center.add(buildScanPanel());
-        center.add(buildDecisionAndInputPanel());
-        add(center, BorderLayout.CENTER);
+        add(ResponsiveLayout.columns(buildScanPanel(), buildDecisionAndInputPanel()), BorderLayout.CENTER);
 
         cbDurasiHari.setSelectedItem(7);
         cbDurasiHari.addActionListener(e -> updateDatesPreview());
+        DocumentListener scanChanged = new DocumentListener() {
+            @Override public void insertUpdate(DocumentEvent e) { resetDecision(); }
+            @Override public void removeUpdate(DocumentEvent e) { resetDecision(); }
+            @Override public void changedUpdate(DocumentEvent e) { resetDecision(); }
+        };
+        txtScanAnggota.getDocument().addDocumentListener(scanChanged);
+        txtScanBuku.getDocument().addDocumentListener(scanChanged);
         refreshData();
     }
 
@@ -145,7 +151,7 @@ public class Fase2PeminjamanPanel extends JPanel {
         form.add(cbQuickBuku, g);
 
         g.gridy = 6;
-        JButton btnCek = UITheme.createButton("Scan Kartu & Cek Syarat Pinjam", UITheme.FASE2_ACCENT, Color.BLACK);
+        JButton btnCek = UITheme.createButton("Scan Kartu & Cek Syarat Pinjam", UITheme.FASE2_ACCENT, Color.WHITE);
         btnCek.addActionListener(e -> evaluateEligibility());
         form.add(btnCek, g);
 
@@ -157,7 +163,7 @@ public class Fase2PeminjamanPanel extends JPanel {
     }
 
     private JPanel buildDecisionAndInputPanel() {
-        JPanel card = UITheme.createCard("2. Decision: Memenuhi Syarat Pinjam? & Input Transaksi", UITheme.FASE2_ACCENT);
+        JPanel card = UITheme.createCard("2. Cek Syarat & Simpan Peminjaman", UITheme.FASE2_ACCENT);
 
         // Card 1: IDLE
         JPanel idlePanel = new JPanel(new BorderLayout());
@@ -173,7 +179,7 @@ public class Fase2PeminjamanPanel extends JPanel {
                 new LineBorder(UITheme.DANGER, 2, true),
                 new EmptyBorder(12, 12, 12, 12)
         ));
-        JLabel lblRejectTitle = new JLabel("PEMINJAMAN DITOLAK (SELESAIKAN TUNGGAKAN / SYARAT)");
+        JLabel lblRejectTitle = new JLabel("Peminjaman Ditolak");
         lblRejectTitle.setFont(UITheme.FONT_TITLE);
         lblRejectTitle.setForeground(UITheme.DANGER);
         rejectPanel.add(lblRejectTitle, BorderLayout.NORTH);
@@ -183,13 +189,14 @@ public class Fase2PeminjamanPanel extends JPanel {
         txtTolakReason.setBackground(Color.WHITE);
         txtTolakReason.setLineWrap(true);
         txtTolakReason.setWrapStyleWord(true);
+        txtTolakReason.setRows(6);
         txtTolakReason.setBorder(new EmptyBorder(8, 10, 8, 10));
         rejectPanel.add(new JScrollPane(txtTolakReason), BorderLayout.CENTER);
 
-        JPanel rejectBtns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        JPanel rejectBtns = ResponsiveLayout.wrapRow(FlowLayout.RIGHT, 8, 0);
         rejectBtns.setOpaque(false);
         btnBayarTunggakan.addActionListener(e -> settleArrearsAndRecheck());
-        JButton btnSelesaiTolak = UITheme.createButton("Selesai / Batalkan", new Color(90, 98, 110), Color.RED);
+        JButton btnSelesaiTolak = UITheme.createButton("Selesai", new Color(90, 98, 110), Color.WHITE);
         btnSelesaiTolak.addActionListener(e -> resetDecision());
         rejectBtns.add(btnSelesaiTolak);
         rejectBtns.add(btnBayarTunggakan);
@@ -208,7 +215,7 @@ public class Fase2PeminjamanPanel extends JPanel {
         g.weightx = 1.0;
 
         g.gridx = 0; g.gridy = 0; g.gridwidth = 2;
-        JLabel lblOk = new JLabel("MEMENUHI SYARAT PINJAM (YA) — INPUT TRANSAKSI");
+        JLabel lblOk = new JLabel("Memenuhi Syarat Pinjam");
         lblOk.setFont(UITheme.FONT_SUBTITLE);
         lblOk.setForeground(UITheme.SUCCESS);
         approvePanel.add(lblOk, g);
@@ -252,6 +259,7 @@ public class Fase2PeminjamanPanel extends JPanel {
     }
 
     public final void refreshData() {
+        resetDecision();
         try {
             List<Anggota> anggotaList = anggotaDAO.findAll();
             cbQuickAnggota.removeAllItems();
@@ -306,6 +314,7 @@ public class Fase2PeminjamanPanel extends JPanel {
     }
 
     private void evaluateEligibility() {
+        resetDecision();
         String kodeAnggota = txtScanAnggota.getText().trim();
         String barcodeBuku = txtScanBuku.getText().trim();
         if (kodeAnggota.isEmpty() || barcodeBuku.isEmpty()) {
@@ -326,10 +335,6 @@ public class Fase2PeminjamanPanel extends JPanel {
                         "Scan Gagal", JOptionPane.ERROR_MESSAGE);
                 return;
             }
-            verifiedAnggota = a;
-            verifiedBuku = b;
-            state.setActiveAnggota(a);
-            state.setSelectedBuku(b);
             updateRackBanner(b);
 
             List<String> issues = new ArrayList<>();
@@ -352,6 +357,8 @@ public class Fase2PeminjamanPanel extends JPanel {
             }
 
             CardLayout cl = (CardLayout) pnlDecision.getLayout();
+            verifiedAnggota = a;
+            verifiedBuku = b;
             if (!issues.isEmpty()) {
                 StringBuilder sb = new StringBuilder();
                 sb.append("Anggota : ").append(a.getNama()).append(" (").append(a.getKodeAnggota()).append(")\n");
@@ -385,7 +392,6 @@ public class Fase2PeminjamanPanel extends JPanel {
             anggotaDAO.lunasiTunggakan(verifiedAnggota.getId(), verifiedAnggota.getTunggakan());
             JOptionPane.showMessageDialog(this, "Tunggakan telah dilunasi! Sistem memeriksa ulang syarat pinjam.",
                     "Tunggakan Lunas", JOptionPane.INFORMATION_MESSAGE);
-            refreshData();
             evaluateEligibility();
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(this, "Gagal melunasi tunggakan: " + e.getMessage(),
@@ -394,6 +400,8 @@ public class Fase2PeminjamanPanel extends JPanel {
     }
 
     private void resetDecision() {
+        verifiedAnggota = null;
+        verifiedBuku = null;
         ((CardLayout) pnlDecision.getLayout()).show(pnlDecision, "IDLE");
     }
 
@@ -413,7 +421,6 @@ public class Fase2PeminjamanPanel extends JPanel {
             );
             txtCatatan.setText("");
             state.setSelectedPeminjaman(p);
-            state.notifyListeners();
             resetDecision();
 
             String receipt = String.format("""
@@ -440,7 +447,7 @@ public class Fase2PeminjamanPanel extends JPanel {
             ReceiptDialog.showReceipt(this, "Cetak Bukti Peminjaman", receipt, UITheme.FASE2_ACCENT);
 
             int next = JOptionPane.showConfirmDialog(this,
-                    "Bukti peminjaman telah dicetak. Lanjut ke Fase 3 (Masa Pinjam & Perpanjangan)?",
+                    "Peminjaman berhasil disimpan. Lanjut ke Fase 3 (Masa Pinjam & Perpanjangan)?",
                     "Selesai Fase 2", JOptionPane.YES_NO_OPTION);
             if (next == JOptionPane.YES_OPTION) {
                 navigateToPhase.accept("FASE3");

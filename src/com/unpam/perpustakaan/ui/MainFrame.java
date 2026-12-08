@@ -3,6 +3,7 @@ package com.unpam.perpustakaan.ui;
 import com.unpam.perpustakaan.config.DatabaseManager;
 import com.unpam.perpustakaan.model.Anggota;
 import com.unpam.perpustakaan.util.SimulationState;
+import com.unpam.perpustakaan.util.ResponsiveLayout;
 import com.unpam.perpustakaan.util.UITheme;
 
 import javax.swing.*;
@@ -14,7 +15,7 @@ import java.util.Map;
 
 /**
  * Jendela utama aplikasi desktop Simulasi Sistem Perpustakaan
- * dengan navigasi 4 Fase Flowchart + panel Riwayat & Data Master.
+ * dengan navigasi 4 Fase Flowchart + panel Riwayat & Data.
  */
 public class MainFrame extends JFrame {
     private final SimulationState state = new SimulationState();
@@ -36,8 +37,9 @@ public class MainFrame extends JFrame {
     public MainFrame() {
         setTitle("Simulasi Sistem Perpustakaan UNPAM — Java Desktop & MySQL");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(1280, 800);
-        setMinimumSize(new Dimension(1080, 680));
+        Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        setMinimumSize(new Dimension(Math.min(580, screen.width), Math.min(400, screen.height)));
+        setSize(Math.min(1280, screen.width), Math.min(800, screen.height));
         setLocationRelativeTo(null);
         setLayout(new BorderLayout());
 
@@ -47,11 +49,11 @@ public class MainFrame extends JFrame {
         fase4Panel = new Fase4PengembalianPanel(state);
         riwayatPanel = new RiwayatMasterPanel(state);
 
-        contentPanel.add(fase1Panel, "FASE1");
-        contentPanel.add(fase2Panel, "FASE2");
-        contentPanel.add(fase3Panel, "FASE3");
-        contentPanel.add(fase4Panel, "FASE4");
-        contentPanel.add(riwayatPanel, "RIWAYAT");
+        contentPanel.add(ResponsiveLayout.scrollPage(fase1Panel), "FASE1");
+        contentPanel.add(ResponsiveLayout.scrollPage(fase2Panel), "FASE2");
+        contentPanel.add(ResponsiveLayout.scrollPage(fase3Panel), "FASE3");
+        contentPanel.add(ResponsiveLayout.scrollPage(fase4Panel), "FASE4");
+        contentPanel.add(ResponsiveLayout.scrollPage(riwayatPanel), "RIWAYAT");
 
         add(buildTopHeader(), BorderLayout.NORTH);
         add(contentPanel, BorderLayout.CENTER);
@@ -66,7 +68,7 @@ public class MainFrame extends JFrame {
         JPanel wrapper = new JPanel(new BorderLayout());
 
         // Title + Simulation Date Controls
-        JPanel topBar = new JPanel(new BorderLayout(12, 8));
+        JPanel topBar = ResponsiveLayout.wrapRow(FlowLayout.LEFT, 12, 5);
         topBar.setBackground(UITheme.HEADER_BG);
         topBar.setBorder(new EmptyBorder(10, 16, 10, 16));
 
@@ -75,23 +77,23 @@ public class MainFrame extends JFrame {
         JLabel title = new JLabel("SISTEM PERPUSTAKAAN UNPAM");
         title.setFont(new Font("Segoe UI", Font.BOLD, 18));
         title.setForeground(Color.WHITE);
-        JLabel subtitle = new JLabel("Pelayanan Anggota, Peminjaman, Perpanjangan, dan Pengembalian");
+        JLabel subtitle = new JLabel("Layanan anggota dan sirkulasi buku");
         subtitle.setFont(UITheme.FONT_SMALL);
         subtitle.setForeground(new Color(195, 210, 235));
         titleBox.add(title);
         titleBox.add(subtitle);
-        topBar.add(titleBox, BorderLayout.WEST);
+        topBar.add(titleBox);
 
         // Simulation Date Switcher (useful to test due dates & late fines!)
-        JPanel simControls = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 4));
+        JPanel simControls = ResponsiveLayout.wrapRow(FlowLayout.RIGHT, 6, 4);
         simControls.setOpaque(false);
         lblSimDate.setFont(new Font("Segoe UI", Font.BOLD, 13));
         lblSimDate.setForeground(new Color(255, 236, 179));
 
-        JButton btnMin1 = UITheme.createButton("-1 Hari", new Color(55, 71, 105), Color.BLACK);
-        JButton btnToday = UITheme.createButton("Hari Ini", new Color(55, 71, 105), Color.BLACK);
-        JButton btnPlus1 = UITheme.createButton("+1 Hari", new Color(55, 71, 105), Color.BLACK);
-        JButton btnPlus7 = UITheme.createButton("+7 Hari", new Color(55, 71, 105), Color.BLACK);
+        JButton btnMin1 = UITheme.createButton("-1 Hari", new Color(55, 71, 105), Color.WHITE);
+        JButton btnToday = UITheme.createButton("Hari Ini", new Color(55, 71, 105), Color.WHITE);
+        JButton btnPlus1 = UITheme.createButton("+1 Hari", new Color(55, 71, 105), Color.WHITE);
+        JButton btnPlus7 = UITheme.createButton("+7 Hari", new Color(55, 71, 105), Color.WHITE);
 
         btnMin1.addActionListener(e -> state.setSimDate(state.getSimDate().minusDays(1)));
         btnToday.addActionListener(e -> state.setSimDate(LocalDate.now()));
@@ -103,19 +105,19 @@ public class MainFrame extends JFrame {
         simControls.add(btnToday);
         simControls.add(btnPlus1);
         simControls.add(btnPlus7);
-        topBar.add(simControls, BorderLayout.EAST);
+        topBar.add(simControls);
 
         // 4-Phase Navigation Stepper
-        JPanel navBar = new JPanel(new GridLayout(1, 5, 8, 8));
+        JPanel navBar = ResponsiveLayout.wrapRow(FlowLayout.LEFT, 8, 4);
         navBar.setBackground(new Color(235, 240, 248));
         navBar.setBorder(new EmptyBorder(8, 12, 8, 12));
 
         ButtonGroup navGroup = new ButtonGroup();
-        addNavButton(navBar, navGroup, "FASE1", "FASE 1: Keanggotaan & OPAC", UITheme.FASE1_ACCENT);
-        addNavButton(navBar, navGroup, "FASE2", "FASE 2: Peminjaman Buku", UITheme.FASE2_ACCENT);
-        addNavButton(navBar, navGroup, "FASE3", "FASE 3: Masa Pinjam & Perpanjangan", UITheme.FASE3_ACCENT);
-        addNavButton(navBar, navGroup, "FASE4", "FASE 4: Pengembalian & Denda", UITheme.FASE4_ACCENT);
-        addNavButton(navBar, navGroup, "RIWAYAT", "Riwayat & Data Master", UITheme.HEADER_BG);
+        addNavButton(navBar, navGroup, "FASE1", "1. Katalog", UITheme.FASE1_ACCENT);
+        addNavButton(navBar, navGroup, "FASE2", "2. Pinjam", UITheme.FASE2_ACCENT);
+        addNavButton(navBar, navGroup, "FASE3", "3. Perpanjang", UITheme.FASE3_ACCENT);
+        addNavButton(navBar, navGroup, "FASE4", "4. Kembali", UITheme.FASE4_ACCENT);
+        addNavButton(navBar, navGroup, "RIWAYAT", "Riwayat & Data", UITheme.HEADER_BG);
 
         wrapper.add(topBar, BorderLayout.NORTH);
         wrapper.add(navBar, BorderLayout.CENTER);
@@ -125,7 +127,10 @@ public class MainFrame extends JFrame {
     private void addNavButton(JPanel navBar, ButtonGroup group, String key, String label, Color accent) {
         JToggleButton btn = new JToggleButton(label);
         btn.setFont(new Font("Segoe UI", Font.BOLD, 12));
-        btn.setFocusPainted(false);
+        btn.setContentAreaFilled(false);
+        btn.setOpaque(true);
+        btn.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(accent), new EmptyBorder(5, 10, 5, 10)));
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         btn.setBackground(Color.WHITE);
         btn.setForeground(accent);
@@ -136,7 +141,7 @@ public class MainFrame extends JFrame {
     }
 
     private JPanel buildStatusBar() {
-        JPanel bar = new JPanel(new BorderLayout(10, 0));
+        JPanel bar = ResponsiveLayout.wrapRow(FlowLayout.LEFT, 12, 3);
         bar.setBackground(new Color(240, 243, 248));
         bar.setBorder(new EmptyBorder(6, 14, 6, 14));
 
@@ -144,11 +149,12 @@ public class MainFrame extends JFrame {
         lblDbStatus.setFont(UITheme.FONT_SMALL);
 
         boolean ok = DatabaseManager.testConnection();
-        lblDbStatus.setText("MySQL: " + DatabaseManager.getConnectionSummary() + (ok ? " [TERHUBUNG]" : " [TERPUTUS]"));
+        lblDbStatus.setText(ok ? "MySQL terhubung" : "MySQL terputus");
+        lblDbStatus.setToolTipText(DatabaseManager.getConnectionSummary());
         lblDbStatus.setForeground(ok ? UITheme.SUCCESS : UITheme.DANGER);
 
-        bar.add(lblActiveMember, BorderLayout.WEST);
-        bar.add(lblDbStatus, BorderLayout.EAST);
+        bar.add(lblActiveMember);
+        bar.add(lblDbStatus);
         return bar;
     }
 
@@ -194,10 +200,16 @@ public class MainFrame extends JFrame {
         lblSimDate.setText("Tanggal Simulasi: " + UITheme.formatDate(state.getSimDate()) + "  ");
         Anggota active = state.getActiveAnggota();
         if (active != null) {
-            lblActiveMember.setText("Anggota Aktif: " + active.getKodeAnggota() + " - " + active.getNama());
+            lblActiveMember.setText("Anggota aktif: " + active.getKodeAnggota());
+            lblActiveMember.setToolTipText(active.getNama());
         } else {
-            lblActiveMember.setText("Anggota Aktif: Belum dipilih");
+            lblActiveMember.setText("Anggota aktif: Belum masuk");
+            lblActiveMember.setToolTipText(null);
         }
-        refreshPanel(currentPhaseKey);
+        if ("FASE4".equals(currentPhaseKey)) {
+            fase4Panel.recalculateFines();
+        } else {
+            refreshPanel(currentPhaseKey);
+        }
     }
 }

@@ -41,6 +41,14 @@ public class BookingDAO {
         try (Connection conn = DatabaseManager.getConnection()) {
             conn.setAutoCommit(false);
             try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+                try (PreparedStatement stock = conn.prepareStatement("SELECT stok_tersedia FROM buku WHERE id = ? FOR UPDATE")) {
+                    stock.setInt(1, bukuId);
+                    try (ResultSet rs = stock.executeQuery()) {
+                        if (!rs.next() || rs.getInt("stok_tersedia") > 0) {
+                            throw new SQLException("Antrean hanya dapat dibuat untuk buku dengan stok habis.");
+                        }
+                    }
+                }
                 ps.setString(1, kode);
                 ps.setInt(2, anggotaId);
                 ps.setInt(3, bukuId);
