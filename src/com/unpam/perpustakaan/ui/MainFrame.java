@@ -74,10 +74,10 @@ public class MainFrame extends JFrame {
 
         JPanel titleBox = new JPanel(new GridLayout(2, 1));
         titleBox.setOpaque(false);
-        JLabel title = new JLabel("SISTEM PERPUSTAKAAN UNPAM");
+        JLabel title = new JLabel("SISTEM PERPUSTAKAAN DIGITAL UNPAM (SISPUDI UNPAM)");
         title.setFont(new Font("Segoe UI", Font.BOLD, 18));
         title.setForeground(Color.WHITE);
-        JLabel subtitle = new JLabel("Layanan anggota dan sirkulasi buku");
+        JLabel subtitle = new JLabel("");
         subtitle.setFont(UITheme.FONT_SMALL);
         subtitle.setForeground(new Color(195, 210, 235));
         titleBox.add(title);
@@ -183,6 +183,11 @@ public class MainFrame extends JFrame {
         }
         refreshPanel(key);
         cardLayout.show(contentPanel, key);
+        switch (key) {
+            case "FASE2" -> fase2Panel.focusScanField();
+            case "FASE4" -> fase4Panel.focusScanField();
+            default -> {}
+        }
     }
 
     private void refreshPanel(String key) {
@@ -206,10 +211,10 @@ public class MainFrame extends JFrame {
             lblActiveMember.setText("Anggota aktif: Belum masuk");
             lblActiveMember.setToolTipText(null);
         }
-        if ("FASE4".equals(currentPhaseKey)) {
-            fase4Panel.recalculateFines();
-        } else {
-            refreshPanel(currentPhaseKey);
+        switch (currentPhaseKey) {
+            case "FASE2" -> fase2Panel.refreshDueDate();
+            case "FASE4" -> fase4Panel.recalculateFines();
+            default -> refreshPanel(currentPhaseKey);
         }
     }
 }

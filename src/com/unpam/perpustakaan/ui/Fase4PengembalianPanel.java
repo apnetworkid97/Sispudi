@@ -1,6 +1,8 @@
 package com.unpam.perpustakaan.ui;
 
+import com.unpam.perpustakaan.dao.BukuDAO;
 import com.unpam.perpustakaan.dao.PeminjamanDAO;
+import com.unpam.perpustakaan.model.Buku;
 import com.unpam.perpustakaan.model.Peminjaman;
 import com.unpam.perpustakaan.util.ReceiptDialog;
 import com.unpam.perpustakaan.util.SimulationState;
@@ -34,6 +36,7 @@ public class Fase4PengembalianPanel extends JPanel {
 
     private final SimulationState state;
     private final PeminjamanDAO peminjamanDAO = new PeminjamanDAO();
+    private final BukuDAO bukuDAO = new BukuDAO();
 
     private final JTextField txtScanBarcode = new JTextField();
     private final DefaultTableModel activeModel = new DefaultTableModel(
@@ -89,12 +92,12 @@ public class Fase4PengembalianPanel extends JPanel {
 
         JPanel scanBar = new JPanel(new BorderLayout(8, 8));
         scanBar.setBackground(Color.WHITE);
-        txtScanBarcode.setFont(UITheme.FONT_MONO);
+        UITheme.configureScanField(txtScanBarcode, "Pindai atau ketik barcode, ISBN, atau kode transaksi, lalu tekan Enter.");
         txtScanBarcode.addActionListener(e -> scanByBarcode());
-        JButton btnScan = UITheme.createButton("Scan Barcode", UITheme.FASE4_ACCENT, Color.WHITE);
+        JButton btnScan = UITheme.createButton("Cari Pinjaman", UITheme.FASE4_ACCENT, Color.WHITE);
         btnScan.addActionListener(e -> scanByBarcode());
 
-        scanBar.add(new JLabel("Barcode Buku: "), BorderLayout.WEST);
+        scanBar.add(new JLabel("Barcode / ISBN / kode transaksi: "), BorderLayout.WEST);
         scanBar.add(txtScanBarcode, BorderLayout.CENTER);
         scanBar.add(btnScan, BorderLayout.EAST);
         card.add(scanBar, BorderLayout.NORTH);
@@ -193,38 +196,39 @@ public class Fase4PengembalianPanel extends JPanel {
     }
 
     public final void refreshData() {
+        txtScanBarcode.setText("");
+        clearSelection();
         try {
-            activeLoans = peminjamanDAO.findAll("DIPINJAM");
-            activeModel.setRowCount(0);
-            for (Peminjaman p : activeLoans) {
-                activeModel.addRow(new Object[]{
-                        p.getKodeTransaksi(),
-                        p.getBarcodeBuku(),
-                        p.getJudulBuku(),
-                        p.getNamaAnggota(),
-                        UITheme.formatDate(p.getTanggalJatuhTempo())
-                });
-            }
-            if (state.getSelectedPeminjaman() != null) {
-                boolean matched = false;
-                for (int i = 0; i < activeLoans.size(); i++) {
-                    if (activeLoans.get(i).getId() == state.getSelectedPeminjaman().getId()) {
-                        tblActive.setRowSelectionInterval(i, i);
-                        selectLoan(activeLoans.get(i));
-                        matched = true;
-                        break;
-                    }
+            loadActiveLoans();
+            if (state.getSelectedPeminjaman() == null) return;
+            for (int i = 0; i < activeLoans.size(); i++) {
+                if (activeLoans.get(i).getId() == state.getSelectedPeminjaman().getId()) {
+                    selectScanRow(i);
+                    break;
                 }
-                if (!matched) {
-                    clearSelection();
-                }
-            } else {
-                clearSelection();
             }
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(this, "Gagal memuat data pengembalian: " + e.getMessage(),
                     "Error DB", JOptionPane.ERROR_MESSAGE);
         }
+    }
+
+    private void loadActiveLoans() throws SQLException {
+        activeLoans = peminjamanDAO.findAll("DIPINJAM");
+        activeModel.setRowCount(0);
+        for (Peminjaman p : activeLoans) {
+            activeModel.addRow(new Object[]{
+                    p.getKodeTransaksi(),
+                    p.getBarcodeBuku(),
+                    p.getJudulBuku(),
+                    p.getNamaAnggota(),
+                    UITheme.formatDate(p.getTanggalJatuhTempo())
+            });
+        }
+    }
+
+    void focusScanField() {
+        txtScanBarcode.requestFocusInWindow();
     }
 
     private void clearSelection() {
@@ -243,41 +247,63 @@ public class Fase4PengembalianPanel extends JPanel {
 
     private void scanByBarcode() {
         String code = txtScanBarcode.getText().trim();
-        if (code.isEmpty()) return;
-        int match = -1;
-        for (int i = 0; i < activeLoans.size(); i++) {
-            Peminjaman loan = activeLoans.get(i);
-            if (loan.getKodeTransaksi().equalsIgnoreCase(code)) {
-                match = i;
-                break;
+        if (code.isEmpty()) {
+            showScanWarning("Scan atau ketik barcode, ISBN, atau kode transaksi.");
+            return;
+        }
+        try {
+            loadActiveLoans();
+            for (int i = 0; i < activeLoans.size(); i++) {
+                if (activeLoans.get(i).getKodeTransaksi().equalsIgnoreCase(code)) {
+                    selectScanRow(i);
+                    return;
+                }
             }
-            if (loan.getBarcodeBuku().equalsIgnoreCase(code)) {
+
+            Buku buku = bukuDAO.findByScanCode(code);
+            if (buku == null) {
+                showScanWarning("Barcode, ISBN, atau kode transaksi tidak ditemukan: " + code);
+                return;
+            }
+
+            int match = -1;
+            for (int i = 0; i < activeLoans.size(); i++) {
+                if (activeLoans.get(i).getBukuId() != buku.getId()) continue;
                 if (match >= 0) {
-                    tblActive.clearSelection();
-                    clearSelection();
-                    JOptionPane.showMessageDialog(this,
-                            "Barcode dipakai oleh beberapa pinjaman aktif. Pilih transaksi yang sesuai pada tabel.",
-                            "Pilih Transaksi", JOptionPane.WARNING_MESSAGE);
+                    tblActive.scrollRectToVisible(tblActive.getCellRect(match, 0, true));
+                    showScanWarning("Buku ini memiliki beberapa pinjaman aktif. Pilih baris anggota yang sesuai atau ketik kode transaksi.");
                     return;
                 }
                 match = i;
             }
+            if (match < 0) {
+                showScanWarning("Buku terdaftar, tetapi tidak ada pinjaman aktif untuk: " + code);
+                return;
+            }
+            selectScanRow(match);
+        } catch (SQLException e) {
+            showScanWarning("Pencarian pinjaman gagal: " + e.getMessage());
         }
-        if (match >= 0) {
-            tblActive.setRowSelectionInterval(match, match);
-            selectLoan(activeLoans.get(match));
-            return;
-        }
+    }
+
+    private void selectScanRow(int row) {
+        tblActive.setRowSelectionInterval(row, row);
+        tblActive.scrollRectToVisible(tblActive.getCellRect(row, 0, true));
+    }
+
+    private void showScanWarning(String message) {
         tblActive.clearSelection();
         clearSelection();
-        JOptionPane.showMessageDialog(this, "Tidak ditemukan peminjaman aktif untuk barcode/kode: " + code,
-                "Scan Barcode", JOptionPane.WARNING_MESSAGE);
+        JOptionPane.showMessageDialog(this, message, "Cari Pinjaman", JOptionPane.WARNING_MESSAGE);
+        focusScanField();
+        txtScanBarcode.selectAll();
     }
 
     private void selectLoan(Peminjaman p) {
         boolean differentLoan = selectedLoan == null || selectedLoan.getId() != p.getId();
         this.selectedLoan = p;
-        txtScanBarcode.setText(p.getBarcodeBuku());
+        txtScanBarcode.setText(p.getKodeTransaksi());
+        txtScanBarcode.selectAll();
         lblLoanDetail.setText(String.format(
                 "<html><b>%s</b> — %s (%s)<br>Buku: <b>%s</b> (%s)<br>Tgl Pinjam: %s &nbsp;|&nbsp; Jatuh Tempo: <b>%s</b> &nbsp;|&nbsp; Harga Ganti: %s</html>",
                 p.getKodeTransaksi(), p.getNamaAnggota(), p.getKodeAnggota(),
@@ -332,8 +358,7 @@ public class Fase4PengembalianPanel extends JPanel {
         if (selectedLoan == null) return;
         Peminjaman doneRef = selectedLoan;
         String scannedCode = txtScanBarcode.getText().trim();
-        if (!doneRef.getBarcodeBuku().equalsIgnoreCase(scannedCode)
-                && !doneRef.getKodeTransaksi().equalsIgnoreCase(scannedCode)) {
+        if (!doneRef.getKodeTransaksi().equalsIgnoreCase(scannedCode)) {
             scanByBarcode();
             return;
         }
@@ -407,6 +432,7 @@ public class Fase4PengembalianPanel extends JPanel {
                     "HILANG".equals(kondisi) ? "STOK DIKURANGI (HILANG)" : "TERSEDIA DI SISTEM",
                     bookingNotice);
             ReceiptDialog.showReceipt(this, "Pengembalian Selesai & Riwayat Disimpan", receipt, UITheme.FASE4_ACCENT);
+            focusScanField();
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(this, "Gagal memproses pengembalian: " + e.getMessage(),
                     "Error DB", JOptionPane.ERROR_MESSAGE);

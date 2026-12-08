@@ -6,6 +6,7 @@ import com.unpam.perpustakaan.model.Buku;
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 public class BukuDAO {
 
@@ -51,6 +52,28 @@ public class BukuDAO {
             ps.setString(1, barcode.trim());
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? mapRow(rs) : null;
+            }
+        }
+    }
+
+    public Buku findByScanCode(String code) throws SQLException {
+        Buku buku = findByBarcode(code);
+        if (buku != null) return buku;
+
+        String isbn = code.replace("-", "").replace(" ", "").toUpperCase(Locale.ROOT);
+        if (!isbn.matches("[0-9]{13}|[0-9]{9}[0-9X]")) return null;
+
+        String sql = "SELECT * FROM buku WHERE UPPER(REPLACE(REPLACE(isbn, '-', ''), ' ', '')) = ? LIMIT 2";
+        try (Connection conn = DatabaseManager.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, isbn);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) return null;
+                Buku hasil = mapRow(rs);
+                if (rs.next()) {
+                    throw new SQLException("ISBN ini terdaftar untuk beberapa buku. Gunakan barcode inventaris.");
+                }
+                return hasil;
             }
         }
     }

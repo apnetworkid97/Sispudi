@@ -6,6 +6,8 @@ import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
 import javax.swing.border.TitledBorder;
 import java.awt.*;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.LocalDate;
@@ -79,6 +81,19 @@ public final class UITheme {
                 new EmptyBorder(7, 14, 7, 14)
         ));
         return btn;
+    }
+
+    public static void configureScanField(JTextField field, String tooltip) {
+        field.setFont(FONT_MONO);
+        field.setToolTipText(tooltip);
+        field.addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusGained(FocusEvent event) {
+                SwingUtilities.invokeLater(() -> {
+                    if (field.isFocusOwner()) field.selectAll();
+                });
+            }
+        });
     }
 
     public static JPanel createCard(String title, Color accentColor) {

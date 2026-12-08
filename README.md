@@ -21,6 +21,24 @@ Aplikasi desktop simulasi pelayanan perpustakaan mengikuti empat fase pada [Flow
 
 Pada jendela lebar, panel tampil berdampingan. Pada jendela sempit, panel ditumpuk dan halaman dapat digulir. Tabel menyediakan gulir horizontal jika kolom melebihi lebar yang tersedia.
 
+## Memakai scanner barcode
+
+Gunakan scanner USB yang bekerja seperti keyboard. Tekan **Enter** setelah kode jika scanner tidak mengirim Enter otomatis. Kode juga bisa diketik langsung.
+
+- **Peminjaman:** Pindai kode anggota atau ketik NIM. Setelah Enter, fokus pindah ke kolom buku. Pindai barcode inventaris atau ISBN terdaftar, lalu tekan Enter untuk mengecek syarat pinjam. Contoh data awal: `ANG-2026-001` dan `BK-004`.
+- **Pengembalian:** Pindai barcode atau ISBN, lalu tekan Enter atau klik **Cari Pinjaman**. Jika beberapa transaksi aktif memakai kode buku yang sama, pilih transaksi yang benar dari tabel atau masukkan kode transaksinya, misalnya `PJM-2026-0002` untuk pinjaman awal buku `BK-003`.
+- **Kartu anggota simulasi:** Kartu menampilkan kode anggota dalam bentuk teks. Ketik kode tersebut jika belum ada label barcode pada kartu.
+
+## Ekspor data ke Excel
+
+Buka **Riwayat & Data**, klik **Ekspor Excel**, lalu pilih lokasi simpan. File `.xlsx` berisi empat lembar: **Riwayat Transaksi**, **Antrean Booking**, **Peminjaman**, dan **Anggota**. Lembar riwayat mengikuti **Filter Fase** yang sedang dipilih. Nominal disimpan sebagai angka agar bisa dijumlahkan. NIM/NIK dan nomor HP disimpan sebagai teks agar angka nol di depan tetap ada.
+
+Ekspor memakai Swing untuk dialog simpan, `java.util.zip` untuk arsip, dan `javax.xml.stream` untuk menulis XML workbook. Semua bagian ekspor memakai library bawaan JDK.
+
+## Data dummy tambahan
+
+Saat aplikasi dibuka, MySQL memuat 25 baris contoh tambahan yang terdiri dari 5 anggota, 4 buku, 5 peminjaman, 2 antrean, dan 9 riwayat. Kodenya diawali `SIM-` dan data yang sudah ada tetap tersimpan saat aplikasi dibuka lagi. Gunakan `SIM-BK-001` untuk mencoba stok habis dan antrean, atau `SIM-BK-002` untuk mencoba memilih salah satu dari dua pinjaman aktif dengan barcode yang sama.
+
 ## Prasyarat & Menjalankan
 
 - JDK 26 (`C:\Program Files\Java\jdk-26.0.2.1`)
@@ -123,7 +141,7 @@ javac -encoding UTF-8 -d out (Get-ChildItem -Path src -Filter *.java -Recurse).F
 java -cp "out;lib/*" com.unpam.perpustakaan.Main
 ```
 
-**Catatan:** Sebelum menjalankan aplikasi, pastikan MySQL Server aktif, database sudah diimpor, file MySQL Connector/J tersedia pada folder `lib/`, dan konfigurasi koneksi sudah sesuai.
+**Catatan:** Sebelum menjalankan aplikasi, pastikan MySQL Server aktif, database sudah dibuat, file MySQL Connector/J tersedia pada folder `lib/`, dan konfigurasi koneksi sudah sesuai.
 
 ### 6. Dependency dan Framework
 

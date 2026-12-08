@@ -107,3 +107,95 @@ INSERT IGNORE INTO riwayat_transaksi (id, waktu, fase, jenis_aktivitas, kode_ref
 (1, NOW(), 'FASE 1', 'Verifikasi Anggota', 'ANG-2026-001', 1, NULL, 0.00, 'Data simulasi awal anggota terverifikasi'),
 (2, NOW(), 'FASE 2', 'Peminjaman Buku', 'PJM-2026-0001', 1, 1, 0.00, 'Pinjam buku Pemrograman Berorientasi Objek dengan Java'),
 (3, NOW(), 'FASE 2', 'Peminjaman Buku', 'PJM-2026-0002', 2, 3, 0.00, 'Pinjam buku Rekayasa Perangkat Lunak Terstruktur');
+
+/* Data dummy tambahan untuk latihan katalog, sirkulasi, dan ekspor Excel. */
+START TRANSACTION;
+
+INSERT INTO anggota (kode_anggota, nim_nik, nama, prodi_unit, no_hp, email, status_verifikasi, tanggal_daftar) VALUES
+('SIM-ANG-001', '202600000101', 'Alya Pramesti', 'Teknik Informatika', '08000000101', 'alya@example.test', 'TERVERIFIKASI', CURDATE() - INTERVAL 30 DAY),
+('SIM-ANG-002', '202600000102', 'Bagas Wiratama', 'Sistem Informasi', '08000000102', 'bagas@example.test', 'TERVERIFIKASI', CURDATE() - INTERVAL 30 DAY),
+('SIM-ANG-003', '202600000103', 'Citra Maheswari', 'Manajemen', '08000000103', 'citra@example.test', 'TERVERIFIKASI', CURDATE() - INTERVAL 25 DAY),
+('SIM-ANG-004', '202600000104', 'Damar Saputra', 'Akuntansi', '08000000104', 'damar@example.test', 'TERVERIFIKASI', CURDATE() - INTERVAL 20 DAY),
+('SIM-ANG-005', '202600000105', 'Elin Maharani', 'Ilmu Komunikasi', '08000000105', 'elin@example.test', 'PENDING', CURDATE() - INTERVAL 1 DAY)
+ON DUPLICATE KEY UPDATE kode_anggota = anggota.kode_anggota;
+
+INSERT INTO buku (barcode, judul, penulis, penerbit, tahun_terbit, kategori, lokasi_rak, stok_total, stok_tersedia, harga_ganti) VALUES
+('SIM-BK-001', 'Latihan Java untuk Aplikasi Desktop', 'Maya Pradipta', 'Penerbit Simulasi', 2024, 'Pemrograman', 'Rak A-04', 1, 0, 90000.00),
+('SIM-BK-002', 'Praktik Basis Data Relasional', 'Raka Adinata', 'Penerbit Simulasi', 2025, 'Basis Data', 'Rak A-05', 3, 1, 100000.00),
+('SIM-BK-003', 'Dasar Analisis Sistem Informasi', 'Nara Kusuma', 'Penerbit Simulasi', 2023, 'Sistem Informasi', 'Rak B-02', 2, 1, 85000.00),
+('SIM-BK-004', 'Pengantar Manajemen Proyek', 'Wira Anugerah', 'Penerbit Simulasi', 2024, 'Manajemen', 'Rak D-03', 2, 2, 80000.00)
+ON DUPLICATE KEY UPDATE barcode = buku.barcode;
+
+INSERT INTO peminjaman (
+  kode_transaksi, anggota_id, buku_id, tanggal_pinjam, tanggal_jatuh_tempo, tanggal_kembali,
+  jumlah_perpanjangan, biaya_sewa_perpanjangan, kondisi_kembali, hari_terlambat,
+  denda_keterlambatan, denda_kerusakan, total_denda, status_denda, status, catatan
+)
+SELECT contoh.kode, a.id, b.id,
+       DATE_ADD(CURDATE(), INTERVAL contoh.hari_pinjam DAY),
+       DATE_ADD(CURDATE(), INTERVAL contoh.hari_tempo DAY),
+       DATE_ADD(CURDATE(), INTERVAL contoh.hari_kembali DAY),
+       contoh.perpanjangan, contoh.biaya_sewa, contoh.kondisi, contoh.telat,
+       contoh.denda_telat, contoh.denda_rusak, contoh.denda_telat + contoh.denda_rusak,
+       contoh.status_denda, contoh.status_pinjam, contoh.catatan
+FROM (
+  SELECT 'SIM-PJM-001' AS kode, 'SIM-ANG-001' AS anggota, 'SIM-BK-001' AS buku,
+         -10 AS hari_pinjam, -3 AS hari_tempo, NULL AS hari_kembali,
+         0 AS perpanjangan, 0.00 AS biaya_sewa, NULL AS kondisi, 0 AS telat,
+         0.00 AS denda_telat, 0.00 AS denda_rusak, 'TIDAK_ADA' AS status_denda,
+         'DIPINJAM' AS status_pinjam, 'Pinjaman aktif yang sudah lewat jatuh tempo' AS catatan
+  UNION ALL SELECT 'SIM-PJM-002', 'SIM-ANG-002', 'SIM-BK-002', -6, 1, NULL,
+         0, 0.00, NULL, 0, 0.00, 0.00, 'TIDAK_ADA', 'DIPINJAM', 'Pinjaman mendekati jatuh tempo'
+  UNION ALL SELECT 'SIM-PJM-003', 'SIM-ANG-003', 'SIM-BK-003', -9, 5, NULL,
+         1, 5000.00, NULL, 0, 0.00, 0.00, 'TIDAK_ADA', 'DIPINJAM', 'Sudah diperpanjang satu kali dengan biaya sewa'
+  UNION ALL SELECT 'SIM-PJM-004', 'SIM-ANG-004', 'SIM-BK-002', 0, 7, NULL,
+         0, 0.00, NULL, 0, 0.00, 0.00, 'TIDAK_ADA', 'DIPINJAM', 'Eksemplar kedua untuk latihan memilih transaksi'
+  UNION ALL SELECT 'SIM-PJM-005', 'SIM-ANG-002', 'SIM-BK-004', -16, -9, -7,
+         0, 0.00, 'RUSAK_RINGAN', 2, 4000.00, 20000.00, 'LUNAS', 'DIKEMBALIKAN', 'Pengembalian terlambat dengan denda yang sudah lunas'
+) AS contoh
+JOIN anggota a ON a.kode_anggota = contoh.anggota
+JOIN buku b ON b.barcode = contoh.buku
+ON DUPLICATE KEY UPDATE kode_transaksi = peminjaman.kode_transaksi;
+
+INSERT INTO booking_antrean (kode_booking, anggota_id, buku_id, tanggal_booking, status, catatan)
+SELECT contoh.kode, a.id, b.id, TIMESTAMP(CURDATE() - INTERVAL contoh.hari_lalu DAY, '10:00:00'),
+       'MENUNGGU', 'Antrean simulasi karena stok buku habis'
+FROM (
+  SELECT 'SIM-BKG-001' AS kode, 'SIM-ANG-002' AS anggota, 4 AS hari_lalu
+  UNION ALL SELECT 'SIM-BKG-002', 'SIM-ANG-004', 2
+) AS contoh
+JOIN anggota a ON a.kode_anggota = contoh.anggota
+JOIN buku b ON b.barcode = 'SIM-BK-001'
+ON DUPLICATE KEY UPDATE kode_booking = booking_antrean.kode_booking;
+
+INSERT INTO riwayat_transaksi (waktu, fase, jenis_aktivitas, kode_referensi, anggota_id, buku_id, nominal, keterangan)
+SELECT aktivitas.waktu, aktivitas.fase, aktivitas.jenis, aktivitas.kode, aktivitas.anggota_id,
+       aktivitas.buku_id, aktivitas.nominal, aktivitas.keterangan
+FROM (
+  SELECT TIMESTAMP(p.tanggal_pinjam, '09:00:00') AS waktu, 'FASE 2' AS fase,
+         'Peminjaman Buku' AS jenis, p.kode_transaksi AS kode, p.anggota_id, p.buku_id,
+         0.00 AS nominal, 'Pencatatan peminjaman simulasi' AS keterangan
+  FROM peminjaman p
+  WHERE p.kode_transaksi IN ('SIM-PJM-001', 'SIM-PJM-002', 'SIM-PJM-003', 'SIM-PJM-004', 'SIM-PJM-005')
+  UNION ALL
+  SELECT b.tanggal_booking, 'FASE 1', 'Booking / Antrean Buku', b.kode_booking, b.anggota_id, b.buku_id,
+         0.00, 'Booking antrean karena stok habis'
+  FROM booking_antrean b
+  WHERE b.kode_booking IN ('SIM-BKG-001', 'SIM-BKG-002')
+  UNION ALL
+  SELECT TIMESTAMP(p.tanggal_pinjam + INTERVAL 6 DAY, '11:00:00'), 'FASE 3', 'Perpanjangan Pinjam & Bayar Sewa Tempo Baru',
+         p.kode_transaksi, p.anggota_id, p.buku_id, 5000.00, 'Perpanjangan pertama dengan pembayaran sewa'
+  FROM peminjaman p
+  WHERE p.kode_transaksi = 'SIM-PJM-003'
+  UNION ALL
+  SELECT TIMESTAMP(p.tanggal_kembali, '14:00:00'), 'FASE 4', 'Pengembalian & Denda',
+         p.kode_transaksi, p.anggota_id, p.buku_id, 24000.00, 'Terlambat dua hari dan rusak ringan. Denda lunas.'
+  FROM peminjaman p
+  WHERE p.kode_transaksi = 'SIM-PJM-005'
+) AS aktivitas
+WHERE NOT EXISTS (
+  SELECT 1 FROM riwayat_transaksi r
+  WHERE r.kode_referensi = aktivitas.kode AND r.fase = aktivitas.fase AND r.jenis_aktivitas = aktivitas.jenis
+);
+
+COMMIT;

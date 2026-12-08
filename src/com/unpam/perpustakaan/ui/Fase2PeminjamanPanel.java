@@ -119,7 +119,8 @@ public class Fase2PeminjamanPanel extends JPanel {
         form.add(l1, g);
 
         g.gridy = 1;
-        txtScanAnggota.setFont(UITheme.FONT_MONO);
+        UITheme.configureScanField(txtScanAnggota, "Pindai atau ketik kode anggota / NIM, lalu tekan Enter.");
+        txtScanAnggota.addActionListener(e -> scanMemberCard());
         form.add(txtScanAnggota, g);
 
         g.gridy = 2;
@@ -131,12 +132,13 @@ public class Fase2PeminjamanPanel extends JPanel {
         form.add(cbQuickAnggota, g);
 
         g.gridy = 3;
-        JLabel l2 = new JLabel("Scan / Input Barcode Buku:");
+        JLabel l2 = new JLabel("Scan / Input Barcode atau ISBN:");
         l2.setFont(UITheme.FONT_SUBTITLE);
         form.add(l2, g);
 
         g.gridy = 4;
-        txtScanBuku.setFont(UITheme.FONT_MONO);
+        UITheme.configureScanField(txtScanBuku, "Pindai atau ketik barcode / ISBN, lalu tekan Enter.");
+        txtScanBuku.addActionListener(e -> evaluateEligibility());
         form.add(txtScanBuku, g);
 
         g.gridy = 5;
@@ -151,7 +153,7 @@ public class Fase2PeminjamanPanel extends JPanel {
         form.add(cbQuickBuku, g);
 
         g.gridy = 6;
-        JButton btnCek = UITheme.createButton("Scan Kartu & Cek Syarat Pinjam", UITheme.FASE2_ACCENT, Color.WHITE);
+        JButton btnCek = UITheme.createButton("Cek Syarat Pinjam", UITheme.FASE2_ACCENT, Color.WHITE);
         btnCek.addActionListener(e -> evaluateEligibility());
         form.add(btnCek, g);
 
@@ -259,18 +261,22 @@ public class Fase2PeminjamanPanel extends JPanel {
     }
 
     public final void refreshData() {
-        resetDecision();
+        refreshDueDate();
         try {
             List<Anggota> anggotaList = anggotaDAO.findAll();
-            cbQuickAnggota.removeAllItems();
-            for (Anggota a : anggotaList) cbQuickAnggota.addItem(a);
-
             List<Buku> bukuList = bukuDAO.findAll("");
-            cbQuickBuku.removeAllItems();
-            for (Buku b : bukuList) cbQuickBuku.addItem(b);
+            DefaultComboBoxModel<Anggota> anggotaModel = new DefaultComboBoxModel<>(anggotaList.toArray(Anggota[]::new));
+            DefaultComboBoxModel<Buku> bukuModel = new DefaultComboBoxModel<>(bukuList.toArray(Buku[]::new));
+            anggotaModel.setSelectedItem(null);
+            bukuModel.setSelectedItem(null);
+            cbQuickAnggota.setModel(anggotaModel);
+            cbQuickBuku.setModel(bukuModel);
+
+            txtScanAnggota.setText("");
+            txtScanBuku.setText("");
+            lblLokasiRak.setText("<html><b>Ambil Buku di Rak & Bawa ke Meja Sirkulasi:</b><br>Pilih atau scan barcode buku untuk melihat lokasi rak.</html>");
 
             if (state.getActiveAnggota() != null) {
-                txtScanAnggota.setText(state.getActiveAnggota().getKodeAnggota());
                 for (int i = 0; i < cbQuickAnggota.getItemCount(); i++) {
                     if (cbQuickAnggota.getItemAt(i).getId() == state.getActiveAnggota().getId()) {
                         cbQuickAnggota.setSelectedIndex(i);
@@ -279,22 +285,50 @@ public class Fase2PeminjamanPanel extends JPanel {
                 }
             }
             if (state.getSelectedBuku() != null) {
-                txtScanBuku.setText(state.getSelectedBuku().getBarcode());
-                updateRackBanner(state.getSelectedBuku());
                 for (int i = 0; i < cbQuickBuku.getItemCount(); i++) {
                     if (cbQuickBuku.getItemAt(i).getId() == state.getSelectedBuku().getId()) {
                         cbQuickBuku.setSelectedIndex(i);
                         break;
                     }
                 }
-            } else {
-                lblLokasiRak.setText("<html><b>Ambil Buku di Rak & Bawa ke Meja Sirkulasi:</b><br>Pilih atau scan barcode buku untuk melihat lokasi rak.</html>");
             }
-            updateDatesPreview();
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(this, "Gagal memuat data Fase 2: " + e.getMessage(),
                     "Error DB", JOptionPane.ERROR_MESSAGE);
         }
+    }
+
+    void focusScanField() {
+        txtScanAnggota.requestFocusInWindow();
+    }
+
+    void refreshDueDate() {
+        resetDecision();
+        updateDatesPreview();
+    }
+
+    private void scanMemberCard() {
+        String code = txtScanAnggota.getText().trim();
+        if (code.isEmpty()) {
+            showScanWarning(txtScanAnggota, "Scan atau ketik kode anggota / NIM.");
+            return;
+        }
+        try {
+            if (anggotaDAO.findByKodeOrNim(code) == null) {
+                showScanWarning(txtScanAnggota, "Kartu anggota tidak ditemukan: " + code);
+                return;
+            }
+            txtScanBuku.requestFocusInWindow();
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, "Gagal membaca kartu anggota: " + e.getMessage(),
+                    "Error DB", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void showScanWarning(JTextField field, String message) {
+        JOptionPane.showMessageDialog(this, message, "Cek Kode Pindai", JOptionPane.WARNING_MESSAGE);
+        field.requestFocusInWindow();
+        field.selectAll();
     }
 
     private void updateRackBanner(Buku b) {
@@ -317,22 +351,23 @@ public class Fase2PeminjamanPanel extends JPanel {
         resetDecision();
         String kodeAnggota = txtScanAnggota.getText().trim();
         String barcodeBuku = txtScanBuku.getText().trim();
-        if (kodeAnggota.isEmpty() || barcodeBuku.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Masukkan/scan Kode Anggota dan Barcode Buku.",
-                    "Input Kosong", JOptionPane.WARNING_MESSAGE);
+        if (kodeAnggota.isEmpty()) {
+            showScanWarning(txtScanAnggota, "Scan atau ketik kode anggota / NIM.");
+            return;
+        }
+        if (barcodeBuku.isEmpty()) {
+            showScanWarning(txtScanBuku, "Scan atau ketik barcode / ISBN buku.");
             return;
         }
         try {
             Anggota a = anggotaDAO.findByKodeOrNim(kodeAnggota);
-            Buku b = bukuDAO.findByBarcode(barcodeBuku);
             if (a == null) {
-                JOptionPane.showMessageDialog(this, "Kartu Anggota tidak ditemukan: " + kodeAnggota,
-                        "Scan Gagal", JOptionPane.ERROR_MESSAGE);
+                showScanWarning(txtScanAnggota, "Kartu anggota tidak ditemukan: " + kodeAnggota);
                 return;
             }
+            Buku b = bukuDAO.findByScanCode(barcodeBuku);
             if (b == null) {
-                JOptionPane.showMessageDialog(this, "Barcode Buku tidak ditemukan: " + barcodeBuku,
-                        "Scan Gagal", JOptionPane.ERROR_MESSAGE);
+                showScanWarning(txtScanBuku, "Barcode atau ISBN buku belum terdaftar: " + barcodeBuku);
                 return;
             }
             updateRackBanner(b);
