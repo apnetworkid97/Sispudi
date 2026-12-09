@@ -116,7 +116,7 @@ public class MainFrame extends JFrame {
         addNavButton(navBar, navGroup, "FASE1", "1. Katalog", UITheme.FASE1_ACCENT);
         addNavButton(navBar, navGroup, "FASE2", "2. Pinjam", UITheme.FASE2_ACCENT);
         addNavButton(navBar, navGroup, "FASE3", "3. Perpanjang", UITheme.FASE3_ACCENT);
-        addNavButton(navBar, navGroup, "FASE4", "4. Kembali", UITheme.FASE4_ACCENT);
+        addNavButton(navBar, navGroup, "FASE4", "4. Pengembalian", UITheme.FASE4_ACCENT);
         addNavButton(navBar, navGroup, "RIWAYAT", "Riwayat & Data", UITheme.HEADER_BG);
 
         wrapper.add(topBar, BorderLayout.NORTH);
