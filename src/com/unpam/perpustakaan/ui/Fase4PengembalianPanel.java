@@ -71,16 +71,16 @@ public class Fase4PengembalianPanel extends JPanel {
         setBackground(UITheme.FASE4_BG);
         setBorder(new EmptyBorder(12, 12, 12, 12));
 
-        add(UITheme.createFlowStrip(
-                UITheme.FASE4_BG,
-                UITheme.FASE4_ACCENT,
-                "Anggota Mengembalikan Buku",
-                "Scan Barcode & Cek Kondisi Fisik",
-                "Terlambat atau Buku Rusak?",
-                "Ya: Hitung & Bayar Denda / Ganti Rugi",
-                "Update Status Buku Tersedia",
-                "Simpan Riwayat Transaksi → Selesai"
-        ), BorderLayout.NORTH);
+        // add(UITheme.createFlowStrip(
+        //         UITheme.FASE4_BG,
+        //         UITheme.FASE4_ACCENT,
+        //         "Anggota Mengembalikan Buku",
+        //         "Scan Barcode & Cek Kondisi Fisik",
+        //         "Terlambat atau Buku Rusak?",
+        //         "Ya: Hitung & Bayar Denda / Ganti Rugi",
+        //         "Update Status Buku Tersedia",
+        //         "Simpan Riwayat Transaksi → Selesai"
+        // ), BorderLayout.NORTH);
 
         add(ResponsiveLayout.columns(buildScanReturnPanel(), buildCheckAndFinePanel()), BorderLayout.CENTER);
 

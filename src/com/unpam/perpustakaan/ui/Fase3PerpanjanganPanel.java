@@ -64,16 +64,16 @@ public class Fase3PerpanjanganPanel extends JPanel {
         setBackground(UITheme.FASE3_BG);
         setBorder(new EmptyBorder(12, 12, 12, 12));
 
-        add(UITheme.createFlowStrip(
-                UITheme.FASE3_BG,
-                UITheme.FASE3_ACCENT,
-                "Buku Dibawa & Dipinjam Anggota",
-                "Sistem Memantau Tanggal Jatuh",
-                "Ajukan Perpanjangan Pinjam?",
-                "Ya: Validasi Perpanjangan",
-                "Bayar jika Ada Biaya Sewa",
-                "Simpan Jatuh Tempo Baru"
-        ), BorderLayout.NORTH);
+        // add(UITheme.createFlowStrip(
+        //         UITheme.FASE3_BG,
+        //         UITheme.FASE3_ACCENT,
+        //         "Buku Dibawa & Dipinjam Anggota",
+        //         "Sistem Memantau Tanggal Jatuh",
+        //         "Ajukan Perpanjangan Pinjam?",
+        //         "Ya: Validasi Perpanjangan",
+        //         "Bayar jika Ada Biaya Sewa",
+        //         "Simpan Jatuh Tempo Baru"
+        // ), BorderLayout.NORTH);
 
         add(ResponsiveLayout.columns(buildMonitorPanel(), buildExtendPanel()), BorderLayout.CENTER);
 

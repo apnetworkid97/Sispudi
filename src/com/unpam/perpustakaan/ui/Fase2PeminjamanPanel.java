@@ -68,16 +68,16 @@ public class Fase2PeminjamanPanel extends JPanel {
         setBackground(UITheme.FASE2_BG);
         setBorder(new EmptyBorder(12, 12, 12, 12));
 
-        add(UITheme.createFlowStrip(
-                UITheme.FASE2_BG,
-                UITheme.FASE2_ACCENT,
-                "Ambil Buku di Rak & Bawa ke Meja Sirkulasi",
-                "Scan Kartu Anggota & Barcode Buku",
-                "Memenuhi Syarat Pinjam?",
-                "Tidak: Ditolak (Selesaikan Tunggakan)",
-                "Ya: Input Transaksi & Jatuh Tempo",
-                "Cetak Bukti Peminjaman → Fase 3"
-        ), BorderLayout.NORTH);
+        // add(UITheme.createFlowStrip(
+        //         UITheme.FASE2_BG,
+        //         UITheme.FASE2_ACCENT,
+        //         "Ambil Buku di Rak & Bawa ke Meja Sirkulasi",
+        //         "Scan Kartu Anggota & Barcode Buku",
+        //         "Memenuhi Syarat Pinjam?",
+        //         "Tidak: Ditolak (Selesaikan Tunggakan)",
+        //         "Ya: Input Transaksi & Jatuh Tempo",
+        //         "Cetak Bukti Peminjaman → Fase 3"
+        // ), BorderLayout.NORTH);
 
         add(ResponsiveLayout.columns(buildScanPanel(), buildDecisionAndInputPanel()), BorderLayout.CENTER);
 

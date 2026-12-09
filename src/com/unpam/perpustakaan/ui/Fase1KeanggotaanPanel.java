@@ -72,16 +72,16 @@ public class Fase1KeanggotaanPanel extends JPanel {
         setBackground(UITheme.FASE1_BG);
         setBorder(new EmptyBorder(12, 12, 12, 12));
 
-        add(UITheme.createFlowStrip(
-                UITheme.FASE1_BG,
-                UITheme.FASE1_ACCENT,
-                "Mulai",
-                "Sudah Jadi Anggota?",
-                "Belum: Daftar & Cetak Kartu",
-                "Login Katalog (Simulasi)",
-                "Cari & Pilih Buku (OPAC)",
-                "Stok? Ya: Fase 2 / Tidak: Booking"
-        ), BorderLayout.NORTH);
+        // add(UITheme.createFlowStrip(
+        //         UITheme.FASE1_BG,
+        //         UITheme.FASE1_ACCENT,
+        //         "Mulai",
+        //         "Sudah Jadi Anggota?",
+        //         "Belum: Daftar & Cetak Kartu",
+        //         "Login Katalog (Simulasi)",
+        //         "Cari & Pilih Buku (OPAC)",
+        //         "Stok? Ya: Fase 2 / Tidak: Booking"
+        // ), BorderLayout.NORTH);
 
         JPanel lockedCatalog = UITheme.createCard("2. Katalog OPAC", UITheme.FASE1_ACCENT);
         lockedCatalog.add(new JLabel("Masuk dengan anggota terdaftar untuk membuka katalog."), BorderLayout.NORTH);
